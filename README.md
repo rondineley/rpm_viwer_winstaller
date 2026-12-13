@@ -6,7 +6,19 @@ O RPM Viewer é um visualizador local para Windows 10 e 11 (64 bits). A interfac
 
 [**Versões e downloads**](https://github.com/rondineley/rpm_viwer_winstaller/releases) · [**Código-fonte e documentação**](https://github.com/rondineley/rpm_visualizador_w10_11)
 
-> Este repositório ainda não tem um instalador público em **Releases**.
+**[Baixar RPM Viewer 0.10.9 para Windows x64](https://github.com/rondineley/rpm_viwer_winstaller/releases/download/v0.10.9/RPMViewer-0.10.9-Setup-x64.exe)** · [Notas da versão e código-fonte](https://github.com/rondineley/rpm_viwer_winstaller/releases/tag/v0.10.9)
+
+## Prévias da interface
+
+Estas imagens ilustram o layout do RPM Viewer. Não são capturas da versão 0.10.9, e a interface atual pode ter diferenças.
+
+**Tela inicial** · Acesso aos formatos de arquivo e área para soltar arquivos.
+
+![Prévia da tela inicial do RPM Viewer](docs/imagens/rpm-viewer-inicio.svg)
+
+**Visualização de documento** · Documento de exemplo com os controles ao redor da área de leitura.
+
+![Prévia da visualização de documentos no RPM Viewer](docs/imagens/rpm-viewer-documento.svg)
 
 ## O que você pode abrir
 
@@ -19,7 +31,7 @@ O RPM Viewer é um visualizador local para Windows 10 e 11 (64 bits). A interfac
 
 ## Instalação e atualização
 
-Quando houver um pacote disponível em **Releases**, escolha o **Setup x64** para a primeira instalação. Se já usa o RPM Viewer, feche o aplicativo antes de executar o pacote **Atualizar x64**.
+Use o instalador **Setup x64**. Se já usa o RPM Viewer, feche o aplicativo antes de executar o instalador novamente.
 
 Para abrir um arquivo, use **Ctrl + O**, arraste-o para a janela ou selecione o RPM Viewer em **Abrir com** no Explorador de Arquivos.
 
