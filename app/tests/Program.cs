@@ -19,13 +19,19 @@ var root=Path.Combine(Path.GetTempPath(),"rpm-viewer-tests-"+Guid.NewGuid().ToSt
 int checks=0;void Check(bool value,string title){if(!value)throw new Exception(title);checks++;Console.WriteLine("OK: "+title);}
 try
 {
- for(int i=0;i<=1000;i++)
+ for(int i=0;i<=2000;i++)
  {
   double percent=i/10d;var gain=PlaybackControls.AudioGain(percent);
   Check(Math.Abs(gain.NativeVolume*Math.Pow(10,gain.Preamp/20d)-percent)<.00001,"Ganho real de volume: "+percent);
  }
  Check(PlaybackControls.AudioGain(0).NativeVolume==0,"Volume zero é silêncio");
- Check(PlaybackControls.Volume(-1)==0&&PlaybackControls.Volume(101)==100,"Limites de volume");
+ Check(PlaybackControls.Volume(-1)==0&&PlaybackControls.Volume(201)==200,"Limites de volume");
+ var boost=PlaybackControls.AudioGain(200);
+ Check(boost.NativeVolume==100&&Math.Abs(boost.Preamp-6.0206)<.0001,"200% aplica ganho real de duas vezes (+6,02 dB)");
+ Check(PlaybackControls.AudioGain(100)==(100,0f),"100% mantém ganho normal sem amplificação");
+ Check(PlaybackControls.Volume(double.NaN)==0&&PlaybackControls.Volume(double.PositiveInfinity)==0,"Volume inválido não gera ganho inesperado");
+ var boostedStore=new LibraryStore(Path.Combine(root,"volume-boost"));boostedStore.Settings.VideoVolumePercent=175.5;boostedStore.Save();
+ Check(new LibraryStore(Path.Combine(root,"volume-boost")).Settings.VideoVolumePercent==175.5,"Amplificação acima de 100% persiste ao reabrir");
  Check(PlaybackControls.LegacyVolume(50)==25,"Migração mantém volume anterior");
  var glassStore=new LibraryStore(Path.Combine(root,"glass"));Check(glassStore.Settings.MediaGlass,"Fundo de vidro habilitado por padrão");glassStore.Settings.MediaGlass=false;Check(glassStore.Save()&&!new LibraryStore(Path.Combine(root,"glass")).Settings.MediaGlass,"Preferência de fundo sólido persiste ao reabrir");
  Check(glassStore.Settings.MediaBackdropDim==.64,"Escurecimento inicial do vidro corresponde à referência");glassStore.Settings.MediaBackdropDim=.78;glassStore.Save();Check(new LibraryStore(Path.Combine(root,"glass")).Settings.MediaBackdropDim==.78,"Intensidade de escurecimento persiste ao reabrir");

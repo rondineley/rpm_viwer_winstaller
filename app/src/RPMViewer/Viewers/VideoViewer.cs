@@ -44,7 +44,7 @@ public sealed partial class VideoViewer : UserControl, IDisposable
   SeekSlider.AddHandler(Thumb.DragStartedEvent,new DragStartedEventHandler((_,_)=>moving=true));
   SeekSlider.AddHandler(Thumb.DragCompletedEvent,new DragCompletedEventHandler((_,_)=>{moving=false;ApplySeek();}));
   SeekSlider.ValueChanged+=(_,_)=>{if(!updating&&!moving)ApplySeek();};
-  VolumeSlider.ValueChanged+=(_,_)=>{if(disposed)return;store.Settings.VideoVolumePercent=PlaybackControls.Volume(VolumeSlider.Value);store.Settings.VideoVolume=Math.Sqrt(VolumeSlider.Value/100)*100;ApplyVolume();UpdateVolumeLabel();QueuePreferences();};
+  VolumeSlider.ValueChanged+=(_,_)=>{if(disposed)return;store.Settings.VideoVolumePercent=PlaybackControls.Volume(VolumeSlider.Value);store.Settings.VideoVolume=Math.Sqrt(Math.Min(VolumeSlider.Value,100)/100)*100;ApplyVolume();UpdateVolumeLabel();QueuePreferences();};
   VideoViewport.SizeChanged+=(_,_)=>{zoomAnimating=false;FitVideo();};
   Loaded+=Load;Loaded+=(_,_)=>StartWheelInput();timer.Tick+=Tick;
   VideoViewport.LayoutUpdated+=UpdateWheelRegion;
@@ -228,7 +228,7 @@ public sealed partial class VideoViewer : UserControl, IDisposable
   using var equalizer=new Equalizer();equalizer.SetPreamp(gain.Preamp);
   player.SetEqualizer(equalizer);player.Volume=gain.NativeVolume;
  }
- void UpdateVolumeLabel()=>VolumeSlider.ToolTip=$"Volume: {VolumeSlider.Value:0.0}% · roda/setas: 0,1% · Shift+roda: 1%";
+ void UpdateVolumeLabel()=>VolumeSlider.ToolTip=$"Volume: {VolumeSlider.Value:0.0}% de 200% · roda/setas: 0,1% · Shift+roda: 1%"+(VolumeSlider.Value>100?" · Amplificação: pode distorcer áudio já alto.":"");
  public void AdjustVolume(double delta)=>VolumeSlider.Value=PlaybackControls.Volume(VolumeSlider.Value+delta);
  void VolumeWheel(object sender,MouseWheelEventArgs e)
  {
@@ -366,6 +366,10 @@ public sealed partial class VideoViewer : UserControl, IDisposable
   MenuItem Item(string title,Action action,bool check=false,bool selected=false)
   {var item=new MenuItem{Header=title,IsCheckable=check,IsChecked=selected};item.Click+=(_,_)=>{if(!disposed)action();};return item;}
   if(!audioOnly){menu.Items.Add(Item("Ampliar vídeo",()=>ChangeZoom(120)));menu.Items.Add(Item("Reduzir zoom",()=>ChangeZoom(-120)));menu.Items.Add(Item("Tamanho original · 100%",OriginalVideo));menu.Items.Add(Item("Preencher janela",FillVideo));menu.Items.Add(Item($"Ajustar vídeo à janela · Ctrl+0 ({videoScale:0%})",ResetZoom));menu.Items.Add(new Separator());}
+  var volume=new MenuItem{Header=$"Volume · {VolumeSlider.Value:0.#}% (até 200%)"};
+  foreach(var level in new[]{0,25,50,75,100,125,150,175,200})
+  {var value=level;volume.Items.Add(Item($"{value}%"+(value==100?" · normal":value>100?" · amplificado":""),()=>VolumeSlider.Value=value,true,Math.Abs(VolumeSlider.Value-value)<.05));}
+  menu.Items.Add(volume);
   if(network){menu.Items.Add(Item("Reabrir transmissão",()=>ReconnectRequested?.Invoke()));menu.Items.Add(new Separator());}
   var speed=new MenuItem{Header="Velocidade"};
   foreach(var rate in new[]{.5,.75,1,1.25,1.5,2})

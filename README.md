@@ -8,15 +8,15 @@ O RPM Viewer é um visualizador local para Windows 10 e 11 (64 bits). A interfac
 
 **[Baixar RPM Viewer 0.10.9 para Windows x64](https://github.com/rondineley/rpm_viwer_winstaller/releases/download/v0.10.9/RPMViewer-0.10.9-Setup-x64.exe)** · [Notas da versão e código-fonte](https://github.com/rondineley/rpm_viwer_winstaller/releases/tag/v0.10.9)
 
-## Atualização 0.10.15
+## Atualização 0.10.16
 
-[**Baixar atualizador 0.10.15 x64**](https://github.com/rondineley/rpm_viwer_winstaller/raw/refs/heads/main/updates/v0.10.15/RPMViewer-0.10.15-Atualizar-x64.exe) · [Código atual](app/) · [Histórico](CHANGELOG.md) · [Notas](app/docs/ATUALIZACAO-0.10.15.md) · [Testes e limitações](app/docs/TESTES-0.10.15.md)
+[**Baixar atualizador 0.10.16 x64**](https://github.com/rondineley/rpm_viwer_winstaller/raw/refs/heads/main/updates/v0.10.16/RPMViewer-0.10.16-Atualizar-x64.exe) · [Código atual](app/) · [Histórico](CHANGELOG.md) · [Notas](app/docs/ATUALIZACAO-0.10.16.md) · [Testes](app/docs/TESTES-0.10.16.md)
 
-O atualizador requer uma instalação completa 0.10.0 a 0.10.14. Para instalar do zero, use o Setup 0.10.9 abaixo e depois o atualizador 0.10.15. Feche o programa antes de atualizar.
+O volume dos vídeos e músicas agora vai de **0 a 200%**, com ajuste fino de 0,1%, níveis rápidos no menu ⋯ → Volume e preferência salva. 100% mantém o ganho normal; 200% aplica ganho de amplitude 2× (+6,02 dB), sem significar o dobro de volume percebido. Áudio já alto pode distorcer acima de 100%. Players de páginas incorporadas mantêm seus próprios limites.
 
-Nesta revisão, a superfície nativa ocupa apenas a área visível do vídeo; o zoom usa resposta amortecida para acelerar e desacelerar gradualmente. Os botões minimizar, maximizar/restaurar e fechar permanecem visíveis inclusive em F11. A versão anterior ainda mostrou laterais brancas no computador do usuário; a nova abordagem passou na compilação e em 8160 verificações automatizadas, mas a validação gráfica no Windows continua pendente.
+O atualizador exige instalação completa 0.10.0 a 0.10.15. Para instalar do zero, use o Setup 0.10.9 abaixo e depois o atualizador 0.10.16. Feche o programa antes de atualizar.
 
-Cada atualização inclui documentação, código e pacote disponível no GitHub conforme [AGENTS.md](AGENTS.md). O atualizador está em `updates/v0.10.15/`; não foi criada uma nova GitHub Release. [Atualizações anteriores](updates/).
+Compilação Release e 9164 verificações automatizadas passaram. Sem execução ou audição no Windows neste ambiente. Código, pacote e documentação publicados conforme [AGENTS.md](AGENTS.md); o atualizador está em `updates/v0.10.16/`, sem criação de uma nova GitHub Release. [Versões anteriores](updates/).
 
 ## Prévias da interface
 

@@ -1,3 +1,5 @@
+Delete "$INSTDIR\docs\ATUALIZACAO-0.10.16.md"
+Delete "$INSTDIR\docs\TESTES-0.10.16.md"
 Delete "$INSTDIR\WebView2Loader.dll"
 Delete "$INSTDIR\System.Printing.dll"
 Delete "$INSTDIR\System.Resources.Writer.dll"

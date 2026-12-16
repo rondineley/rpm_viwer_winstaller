@@ -11,3 +11,5 @@ Antes de encerrar uma entrega:
 6. Verificar o commit no branch e o arquivo publicado, e entregar os links. Se upload/autenticação falhar, informar a pendência explicitamente.
 
 Repositório de distribuição: rondineley/rpm_viwer_winstaller. Código compilável em app/. Dependências grandes são obtidas conforme app/docs/COMPILACAO.md; não guardar outputs de build ou dados pessoais em app/.
+
+Entrega ao proprietário: disponibilizar sempre o executável para download diretamente no chat, por link sandbox do arquivo local, além de publicá-lo no GitHub.
