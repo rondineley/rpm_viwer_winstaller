@@ -4,6 +4,7 @@ As versões abaixo foram preparadas neste atendimento. A aparência e a instala�
 
 | Versão | Alterações | Validação registrada |
 | --- | --- | --- |
+| 0.10.17 | Corrige atenuação interna do equalizador ignorada no ganho anterior; dispensa filtro em níveis inteiros até 100% e exibe percentual | Compilação e 9165 verificações com modelo corrigido; audição Windows pendente |
 | 0.10.16 | Volume de vídeos/músicas 0–200%, amplificação real, níveis rápidos e preferência salva | Compilação e 9164 verificações automatizadas; áudio/instalação Windows pendentes |
 | 0.10.15 | Host nativo limitado ao vídeo, zoom criticamente amortecido e botões de janela visíveis em F11 | Compilação Release e 8160 verificações automatizadas; visual e instalação Windows pendentes |
 | 0.10.14 | Interface de mídia inspirada nas referências do Telegram Desktop; ações de imagens nos cantos e vídeo com painel compacto de duas linhas | Compilação Release e conferência dos arquivos do pacote; visual pendente |

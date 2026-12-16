@@ -2,14 +2,15 @@ namespace RPMViewer.Services;
 /// <summary>Playback controls independent of WPF/native playback.</summary>
 public static class PlaybackControls
 {
+ // VLC 3.0.21 equalizer.c applies EQZ_IN_FACTOR=0.25 even with flat bands.
+ // Compensate that attenuation before applying the requested gain (single pass).
+ public const double EqualizerInputFactor=.25;
  public static double Volume(double value)=>double.IsFinite(value)?Math.Round(Math.Clamp(value,0,200),1):0;
  public static (int NativeVolume,float Preamp) AudioGain(double percent)
  {
   percent=Volume(percent);if(percent==0)return (0,0);
   int native=(int)Math.Ceiling(Math.Min(percent,100));
-  // Preserve the existing 0–100% response. Above unity use real preamp gain,
-  // rather than relying on native volume ranges that vary between outputs.
-  return (native,(float)Math.Clamp(20*Math.Log10(percent/native),-20,20));
+  return (native,(float)Math.Clamp(20*Math.Log10(percent/native/EqualizerInputFactor),-20,20));
  }
  public static int WheelDelta(uint data)=>unchecked((short)(data>>16));
  public static bool WheelInside(int x,int y,int left,int top,int right,int bottom)=>x>=left&&x<right&&y>=top&&y<bottom;

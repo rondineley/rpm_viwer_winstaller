@@ -16,7 +16,7 @@ public static class VideoEngine
  static LibVLC Create()
  {
   var watch=Stopwatch.StartNew();var native=Path.Combine(AppContext.BaseDirectory,"libvlc","win-x64");Core.Initialize(native);
-  var options=new[]{"--ignore-config","--no-video-title-show","--no-metadata-network-access","--no-lua"};
+  var options=new[]{"--ignore-config","--no-video-title-show","--no-metadata-network-access","--no-lua","--no-equalizer-2pass"};
   string plugins=Path.Combine(native,"plugins"),cache=Path.Combine(plugins,"plugins.dat");var core=new FileInfo(Path.Combine(native,"libvlccore.dll"));string key=core.Length+"|"+core.LastWriteTimeUtc.Ticks;
   string marker=Path.Combine(LibraryStore.Root,"vlc-cache.ready");bool valid=false;
   try

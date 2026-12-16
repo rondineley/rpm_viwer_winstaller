@@ -8,15 +8,15 @@ O RPM Viewer é um visualizador local para Windows 10 e 11 (64 bits). A interfac
 
 **[Baixar RPM Viewer 0.10.9 para Windows x64](https://github.com/rondineley/rpm_viwer_winstaller/releases/download/v0.10.9/RPMViewer-0.10.9-Setup-x64.exe)** · [Notas da versão e código-fonte](https://github.com/rondineley/rpm_viwer_winstaller/releases/tag/v0.10.9)
 
-## Atualização 0.10.16
+## Atualização 0.10.17 — correção do áudio baixo
 
-[**Baixar atualizador 0.10.16 x64**](https://github.com/rondineley/rpm_viwer_winstaller/raw/refs/heads/main/updates/v0.10.16/RPMViewer-0.10.16-Atualizar-x64.exe) · [Código atual](app/) · [Histórico](CHANGELOG.md) · [Notas](app/docs/ATUALIZACAO-0.10.16.md) · [Testes](app/docs/TESTES-0.10.16.md)
+[**Baixar atualizador 0.10.17 x64**](https://github.com/rondineley/rpm_viwer_winstaller/raw/refs/heads/main/updates/v0.10.17/RPMViewer-0.10.17-Atualizar-x64.exe) · [Código atual](app/) · [Histórico](CHANGELOG.md) · [Notas e causa](app/docs/ATUALIZACAO-0.10.17.md) · [Testes](app/docs/TESTES-0.10.17.md)
 
-O volume dos vídeos e músicas agora vai de **0 a 200%**, com ajuste fino de 0,1%, níveis rápidos no menu ⋯ → Volume e preferência salva. 100% mantém o ganho normal; 200% aplica ganho de amplitude 2× (+6,02 dB), sem significar o dobro de volume percebido. Áudio já alto pode distorcer acima de 100%. Players de páginas incorporadas mantêm seus próprios limites.
+Corrigida a atenuação do equalizador LibVLC que o cálculo anterior ignorava. Níveis inteiros até 100% agora dispensam o filtro; frações e amplificação compensam sua redução interna. Mantém **0 a 200%**, preferência salva e ajuste fino. O percentual aparece ao lado do controle. Comece em **100%** após atualizar: o ganho corrigido pode ser significativamente maior. Acima de 100%, áudio já alto pode distorcer.
 
-O atualizador exige instalação completa 0.10.0 a 0.10.15. Para instalar do zero, use o Setup 0.10.9 abaixo e depois o atualizador 0.10.16. Feche o programa antes de atualizar.
+Exige instalação completa 0.10.0 a 0.10.16. Para instalação nova, use o Setup 0.10.9 abaixo e depois este atualizador. Feche o RPM Viewer antes de atualizar.
 
-Compilação Release e 9164 verificações automatizadas passaram. Sem execução ou audição no Windows neste ambiente. Código, pacote e documentação publicados conforme [AGENTS.md](AGENTS.md); o atualizador está em `updates/v0.10.16/`, sem criação de uma nova GitHub Release. [Versões anteriores](updates/).
+Compilação e 9165 verificações automatizadas passaram. Os testes anteriores omitiam o fator interno de 0.25 do filtro; a regressão agora inclui esse fator. Não houve audição ou instalação no Windows neste ambiente. Pacote em `updates/v0.10.17/`, sem nova GitHub Release. [Versões anteriores](updates/). Publicação conforme [AGENTS.md](AGENTS.md).
 
 ## Prévias da interface
 

@@ -225,8 +225,17 @@ public sealed partial class VideoViewer : UserControl, IDisposable
  {
   if(player==null||disposed)return;
   var gain=PlaybackControls.AudioGain(VolumeSlider.Value);
-  using var equalizer=new Equalizer();equalizer.SetPreamp(gain.Preamp);
-  player.SetEqualizer(equalizer);player.Volume=gain.NativeVolume;
+  // Integer levels up to 100% need no filter at all. This avoids the built-in
+  // equalizer attenuation; fractions and amplification use compensated preamp.
+  if(VolumeSlider.Value<=100&&Math.Abs(VolumeSlider.Value-Math.Round(VolumeSlider.Value))<.00001)
+   player.UnsetEqualizer();
+  else
+  {
+   using var equalizer=new Equalizer();
+   if(!equalizer.SetPreamp(gain.Preamp)||!player.SetEqualizer(equalizer))
+    AppLog.Write("Não foi possível aplicar o ganho de áudio solicitado.");
+  }
+  player.Volume=gain.NativeVolume;
  }
  void UpdateVolumeLabel()=>VolumeSlider.ToolTip=$"Volume: {VolumeSlider.Value:0.0}% de 200% · roda/setas: 0,1% · Shift+roda: 1%"+(VolumeSlider.Value>100?" · Amplificação: pode distorcer áudio já alto.":"");
  public void AdjustVolume(double delta)=>VolumeSlider.Value=PlaybackControls.Volume(VolumeSlider.Value+delta);

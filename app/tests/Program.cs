@@ -22,13 +22,15 @@ try
  for(int i=0;i<=2000;i++)
  {
   double percent=i/10d;var gain=PlaybackControls.AudioGain(percent);
-  Check(Math.Abs(gain.NativeVolume*Math.Pow(10,gain.Preamp/20d)-percent)<.00001,"Ganho real de volume: "+percent);
+  Check(Math.Abs(gain.NativeVolume*.25*Math.Pow(10,gain.Preamp/20d)-percent)<Math.Max(.00001,percent*.0000002),"Ganho real de volume: "+percent);
  }
  Check(PlaybackControls.AudioGain(0).NativeVolume==0,"Volume zero é silêncio");
  Check(PlaybackControls.Volume(-1)==0&&PlaybackControls.Volume(201)==200,"Limites de volume");
  var boost=PlaybackControls.AudioGain(200);
- Check(boost.NativeVolume==100&&Math.Abs(boost.Preamp-6.0206)<.0001,"200% aplica ganho real de duas vezes (+6,02 dB)");
- Check(PlaybackControls.AudioGain(100)==(100,0f),"100% mantém ganho normal sem amplificação");
+ Check(boost.NativeVolume==100&&Math.Abs(boost.NativeVolume*.25*Math.Pow(10,boost.Preamp/20d)-200)<.0001,"200% aplica ganho real de duas vezes (+6,02 dB)");
+ var unity=PlaybackControls.AudioGain(100);
+ Check(Math.Abs(unity.NativeVolume*.25*Math.Pow(10,unity.Preamp/20d)-100)<.00001,"Compensação do equalizador preserva 100% sem atenuação");
+ Check(Math.Abs(100*.25*Math.Pow(10,6.0206/20d)-50)<.0001,"Regressão: pré-amplificação antiga de 200% resultava em aproximadamente 50% após filtro");
  Check(PlaybackControls.Volume(double.NaN)==0&&PlaybackControls.Volume(double.PositiveInfinity)==0,"Volume inválido não gera ganho inesperado");
  var boostedStore=new LibraryStore(Path.Combine(root,"volume-boost"));boostedStore.Settings.VideoVolumePercent=175.5;boostedStore.Save();
  Check(new LibraryStore(Path.Combine(root,"volume-boost")).Settings.VideoVolumePercent==175.5,"Amplificação acima de 100% persiste ao reabrir");
