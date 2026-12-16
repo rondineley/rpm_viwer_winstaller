@@ -90,6 +90,22 @@ try
   Check(Math.Abs(z-1.7)<1e-9&&Math.Abs(zv)<1e-7,"Zoom amortecido converge em diferentes frequências");
  }
  var noTime=MediaZoomGeometry.Damped(1,.25,2,0);Check(noTime==(1d,.25),"Quadro sem tempo não muda valor/velocidade");
+ // Native host and plane can round differently by a pixel at fractional DPI.
+ Check(MediaZoomGeometry.CoverHost(0,0,527,936,528,937)==(0,0,528,937),"Fecha fresta clara de um pixel à direita e embaixo");
+ Check(MediaZoomGeometry.CoverHost(1,1,528,937,528,937)==(0,0,528,937),"Origem arredondada não deixa borda superior/esquerda");
+ Check(MediaZoomGeometry.CoverHost(-480,-270,1920,1080,960,540)==(-480,-270,1920,1080),"Cobertura não muda plano ampliado que já preenche o host");
+ foreach(double dpi in new[]{1d,1.25,1.5,2d})foreach(var dimensions in new[]{(720u,1280u),(1920u,1080u)})foreach(double scale in new[]{.333,.731,1d,1.777})foreach(double pan in new[]{-53.3,0d,91.7})
+ {
+  var view=MediaZoomGeometry.Visible(dimensions.Item1,dimensions.Item2,960,540,scale,pan,pan/2);
+  if(!view.Visible)continue;
+  var plane=MediaZoomGeometry.NativePlane(dimensions.Item1,dimensions.Item2,960,540,scale,pan,pan/2,dpi,dpi);
+  foreach(int rounding in new[]{-1,0,1})
+  {
+   int hw=Math.Max(1,(int)Math.Round(view.Width*dpi)+rounding),hh=Math.Max(1,(int)Math.Round(view.Height*dpi)+rounding);
+   var covered=MediaZoomGeometry.CoverHost(plane.X,plane.Y,plane.Width,plane.Height,hw,hh);
+   Check(covered.X<=0&&covered.Y<=0&&covered.X+covered.Width>=hw&&covered.Y+covered.Height>=hh,"Plano cobre os quatro lados do host em DPI/zoom fracionário");
+  }
+ }
  // A sequence of frames must converge without overshoot and preserve the anchor.
  double animated=1,ax=0,ay=0;
  var goal=MediaZoomGeometry.At(1,0,0,200,-100,480);

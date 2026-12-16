@@ -28,6 +28,13 @@ public static class MediaZoomGeometry
   return orientation>=4&&orientation<=7?(h,w):(w,h);
  }
  public static double MaximumVideoScale(uint width,uint height,double dpiX,double dpiY)=>Math.Min(30,8192/Math.Max(width*dpiX,height*dpiY));
+ // WPF rounds the host separately from the video plane. Cover its measured
+ // client pixels so a one-pixel STATIC background cannot show at an edge.
+ public static (int X,int Y,int Width,int Height) CoverHost(int x,int y,int width,int height,int hostWidth,int hostHeight)
+ {
+  x=Math.Min(0,x);y=Math.Min(0,y);
+  return (x,y,Math.Max(Math.Max(1,width),hostWidth-x),Math.Max(Math.Max(1,height),hostHeight-y));
+ }
  public static (int X,int Y,int Width,int Height) StationaryPlane(uint width,uint height,double vw,double vh,double scale,double x,double y,double dpiX,double dpiY)
  {
   int left=(int)Math.Round(((vw-width*scale)/2+x)*dpiX),top=(int)Math.Round(((vh-height*scale)/2+y)*dpiY);

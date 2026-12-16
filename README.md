@@ -8,15 +8,15 @@ O RPM Viewer é um visualizador local para Windows 10 e 11 (64 bits). A interfac
 
 **[Baixar RPM Viewer 0.10.9 para Windows x64](https://github.com/rondineley/rpm_viwer_winstaller/releases/download/v0.10.9/RPMViewer-0.10.9-Setup-x64.exe)** · [Notas da versão e código-fonte](https://github.com/rondineley/rpm_viwer_winstaller/releases/tag/v0.10.9)
 
-## Atualização 0.10.17 — correção do áudio baixo
+## Atualização 0.10.18 — linha clara na borda dos vídeos
 
-[**Baixar atualizador 0.10.17 x64**](https://github.com/rondineley/rpm_viwer_winstaller/raw/refs/heads/main/updates/v0.10.17/RPMViewer-0.10.17-Atualizar-x64.exe) · [Código atual](app/) · [Histórico](CHANGELOG.md) · [Notas e causa](app/docs/ATUALIZACAO-0.10.17.md) · [Testes](app/docs/TESTES-0.10.17.md)
+[**Baixar atualizador 0.10.18 x64**](https://github.com/rondineley/rpm_viwer_winstaller/raw/refs/heads/main/updates/v0.10.18/RPMViewer-0.10.18-Atualizar-x64.exe) · [Código atual](app/) · [Histórico](CHANGELOG.md) · [Notas](app/docs/ATUALIZACAO-0.10.18.md) · [Testes](app/docs/TESTES-0.10.18.md)
 
-Corrigida a atenuação do equalizador LibVLC que o cálculo anterior ignorava. Níveis inteiros até 100% agora dispensam o filtro; frações e amplificação compensam sua redução interna. Mantém **0 a 200%**, preferência salva e ajuste fino. O percentual aparece ao lado do controle. Comece em **100%** após atualizar: o ganho corrigido pode ser significativamente maior. Acima de 100%, áudio já alto pode distorcer.
+O plano nativo agora cobre o tamanho real do host, para tratar frestas de um pixel causadas por arredondamentos separados em zoom/DPI fracionário. Não adiciona moldura, não recorta a fonte e não remove linhas já gravadas no arquivo. Mantém o áudio corrigido, o zoom e os botões de janela.
 
-Exige instalação completa 0.10.0 a 0.10.16. Para instalação nova, use o Setup 0.10.9 abaixo e depois este atualizador. Feche o RPM Viewer antes de atualizar.
+Exige instalação completa 0.10.0 a 0.10.17. Para instalar do zero, use o Setup 0.10.9 abaixo e depois este atualizador. Feche o programa antes de atualizar.
 
-Compilação e 9165 verificações automatizadas passaram. Os testes anteriores omitiam o fator interno de 0.25 do filtro; a regressão agora inclui esse fator. Não houve audição ou instalação no Windows neste ambiente. Pacote em `updates/v0.10.17/`, sem nova GitHub Release. [Versões anteriores](updates/). Publicação conforme [AGENTS.md](AGENTS.md).
+Compilação e 9456 verificações automatizadas passaram. A captura do usuário não comprova a origem de todas as linhas; validação visual com o mesmo vídeo no Windows permanece pendente. Pacote em `updates/v0.10.18/`, sem nova GitHub Release. [Versões anteriores](updates/). Publicação conforme [AGENTS.md](AGENTS.md).
 
 ## Prévias da interface
 
