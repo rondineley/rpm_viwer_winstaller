@@ -1,0 +1,17 @@
+# Arquitetura Office offline 0.10.0
+
+O editor é nativo WPF; não hospeda Google Docs, não usa UNO/COM e não chama processos Office. LocalOfficeDocument lê o pacote ZIP/Open XML por System.IO.Compression e System.Xml.Linq. OfficeWorkspace oferece três superfícies próprias com barra compacta, menus, pesquisa e impressão textual paginada. As chamadas anteriores a conversão/edição LibreOffice foram retiradas dos fluxos ativos e do instalador; o código histórico está fora do projeto, em legacy/office-uno-0.9.9.
+
+O carregamento XML ocorre em segundo plano, com cancelamento e limites: arquivo até 96 MB, 15.000 entradas ZIP, 256 MB descomprimidos, 16 MB por parte XML e 5.000 parágrafos por seção. DTD e resolução de entidades externas são bloqueados. Partes com nomes duplicados são recusadas. Links e imagens externos não são buscados. Não há macros, scripts, fórmulas ou objetos incorporados executados pelo editor.
+
+A edição mantém uma fotografia do arquivo original. Salvar cria um novo ZIP a partir dela e substitui somente partes XML abertas pelo mecanismo. Estilos, mídias e partes desconhecidas são retidos. Isso preserva recursos que o editor não desenha, mas não garante fidelidade visual de todas as alterações. Não há exportação para outro formato; o sufixo deve permanecer o mesmo. A gravação usa temporário e movimento sem sobrescrever, inclusive em corrida com criação de destino por outro processo.
+
+DOCX: o texto editável de cada parágrafo é separado de parágrafos aninhados. Quebras e tabs são escritos como elementos apropriados. A edição de texto de um parágrafo com vários runs mantém seus elementos, mas concentra o novo texto no primeiro run; pode uniformizar formatação mista. Parágrafos com campos/revisões são bloqueados. Tabelas existentes são desenhadas como grade aproximada; não há edição de sua estrutura, numeração de páginas, notas, sumário, equações ou paginação fiel.
+
+XLSX: shared strings são lidas; células alteradas preservam referência de estilo, mas são exibidas em uma grade simplificada. Entradas numéricas usam ponto como separador decimal; zeros à esquerda permanecem como texto. Fórmulas são apenas armazenadas. Após alterar células, os caches de fórmula de todas as abas carregadas, inclusive ocultas, são removidos, e o workbook solicita recálculo externo ao abrir em um mecanismo compatível. Fórmulas compartilhadas/matriciais e proteção bloqueiam edição. Células cobertas por mesclagem não aceitam alteração fora da âncora. Não há motor de cálculo, alteração de abas, gráficos, filtros Excel nem promessa de exatidão visual.
+
+PPTX: relações de presentation.xml definem a ordem, e coordenadas diretas das formas são aproximadas na superfície. Somente textos existentes e imagens diretas são apresentados/editados. Temas, mestres, layouts, grupos, SmartArt, gráficos, vídeos, animações e transições não são renderizados integralmente. Não há apresentação em tela cheia do novo editor nem criação/duplicação de slides nesta edição.
+
+A pesquisa abrange a seção/aba atual. A impressão é textual, paginada pelo WPF, e não substitui a impressão do documento original com gráficos/imagens. O aplicativo mantém os demais visualizadores de mídia/PDF. CSV usa o editor de texto; XLS usa o leitor alternativo, sem edição.
+
+Não existe dependência nova nem biblioteca paga. A implementação própria permanece GPL-3.0-or-later; os componentes existentes mantêm seus termos. Não há instalação de LibreOffice neste pacote. Uma instalação compartilhada anterior no computador não é desinstalada pelo RPM.

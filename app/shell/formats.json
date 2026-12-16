@@ -1,0 +1,482 @@
+[
+  {
+    "extension": ".jpg",
+    "clsid": "{8A75C100-7686-4A6C-A186-000000000001}"
+  },
+  {
+    "extension": ".jpeg",
+    "clsid": "{8A75C100-7686-4A6C-A186-000000000002}"
+  },
+  {
+    "extension": ".png",
+    "clsid": "{8A75C100-7686-4A6C-A186-000000000003}"
+  },
+  {
+    "extension": ".webp",
+    "clsid": "{8A75C100-7686-4A6C-A186-000000000004}"
+  },
+  {
+    "extension": ".bmp",
+    "clsid": "{8A75C100-7686-4A6C-A186-000000000005}"
+  },
+  {
+    "extension": ".gif",
+    "clsid": "{8A75C100-7686-4A6C-A186-000000000006}"
+  },
+  {
+    "extension": ".tif",
+    "clsid": "{8A75C100-7686-4A6C-A186-000000000007}"
+  },
+  {
+    "extension": ".tiff",
+    "clsid": "{8A75C100-7686-4A6C-A186-000000000008}"
+  },
+  {
+    "extension": ".mp4",
+    "clsid": "{8A75C100-7686-4A6C-A186-000000000009}"
+  },
+  {
+    "extension": ".mkv",
+    "clsid": "{8A75C100-7686-4A6C-A186-00000000000A}"
+  },
+  {
+    "extension": ".mov",
+    "clsid": "{8A75C100-7686-4A6C-A186-00000000000B}"
+  },
+  {
+    "extension": ".avi",
+    "clsid": "{8A75C100-7686-4A6C-A186-00000000000C}"
+  },
+  {
+    "extension": ".webm",
+    "clsid": "{8A75C100-7686-4A6C-A186-00000000000D}"
+  },
+  {
+    "extension": ".mp3",
+    "clsid": "{8A75C100-7686-4A6C-A186-00000000000E}"
+  },
+  {
+    "extension": ".wav",
+    "clsid": "{8A75C100-7686-4A6C-A186-00000000000F}"
+  },
+  {
+    "extension": ".flac",
+    "clsid": "{8A75C100-7686-4A6C-A186-000000000010}"
+  },
+  {
+    "extension": ".m4a",
+    "clsid": "{8A75C100-7686-4A6C-A186-000000000011}"
+  },
+  {
+    "extension": ".aac",
+    "clsid": "{8A75C100-7686-4A6C-A186-000000000012}"
+  },
+  {
+    "extension": ".ogg",
+    "clsid": "{8A75C100-7686-4A6C-A186-000000000013}"
+  },
+  {
+    "extension": ".opus",
+    "clsid": "{8A75C100-7686-4A6C-A186-000000000014}"
+  },
+  {
+    "extension": ".wma",
+    "clsid": "{8A75C100-7686-4A6C-A186-000000000015}"
+  },
+  {
+    "extension": ".aif",
+    "clsid": "{8A75C100-7686-4A6C-A186-000000000016}"
+  },
+  {
+    "extension": ".aiff",
+    "clsid": "{8A75C100-7686-4A6C-A186-000000000017}"
+  },
+  {
+    "extension": ".pdf",
+    "clsid": "{8A75C100-7686-4A6C-A186-000000000018}"
+  },
+  {
+    "extension": ".doc",
+    "clsid": "{8A75C100-7686-4A6C-A186-000000000019}"
+  },
+  {
+    "extension": ".docx",
+    "clsid": "{8A75C100-7686-4A6C-A186-00000000001A}"
+  },
+  {
+    "extension": ".odt",
+    "clsid": "{8A75C100-7686-4A6C-A186-00000000001B}"
+  },
+  {
+    "extension": ".xls",
+    "clsid": "{8A75C100-7686-4A6C-A186-00000000001C}"
+  },
+  {
+    "extension": ".xlsx",
+    "clsid": "{8A75C100-7686-4A6C-A186-00000000001D}"
+  },
+  {
+    "extension": ".csv",
+    "clsid": "{8A75C100-7686-4A6C-A186-00000000001E}"
+  },
+  {
+    "extension": ".ods",
+    "clsid": "{8A75C100-7686-4A6C-A186-00000000001F}"
+  },
+  {
+    "extension": ".ppt",
+    "clsid": "{8A75C100-7686-4A6C-A186-000000000020}"
+  },
+  {
+    "extension": ".pptx",
+    "clsid": "{8A75C100-7686-4A6C-A186-000000000021}"
+  },
+  {
+    "extension": ".odp",
+    "clsid": "{8A75C100-7686-4A6C-A186-000000000022}"
+  },
+  {
+    "extension": ".txt",
+    "clsid": "{8A75C100-7686-4A6C-A186-000000000023}"
+  },
+  {
+    "extension": ".md",
+    "clsid": "{8A75C100-7686-4A6C-A186-000000000024}"
+  },
+  {
+    "extension": ".rtf",
+    "clsid": "{8A75C100-7686-4A6C-A186-000000000025}"
+  },
+  {
+    "extension": ".js",
+    "clsid": "{8A75C100-7686-4A6C-A186-000000000026}"
+  },
+  {
+    "extension": ".mjs",
+    "clsid": "{8A75C100-7686-4A6C-A186-000000000027}"
+  },
+  {
+    "extension": ".cjs",
+    "clsid": "{8A75C100-7686-4A6C-A186-000000000028}"
+  },
+  {
+    "extension": ".jsx",
+    "clsid": "{8A75C100-7686-4A6C-A186-000000000029}"
+  },
+  {
+    "extension": ".ts",
+    "clsid": "{8A75C100-7686-4A6C-A186-00000000002A}"
+  },
+  {
+    "extension": ".tsx",
+    "clsid": "{8A75C100-7686-4A6C-A186-00000000002B}"
+  },
+  {
+    "extension": ".py",
+    "clsid": "{8A75C100-7686-4A6C-A186-00000000002C}"
+  },
+  {
+    "extension": ".pyw",
+    "clsid": "{8A75C100-7686-4A6C-A186-00000000002D}"
+  },
+  {
+    "extension": ".c",
+    "clsid": "{8A75C100-7686-4A6C-A186-00000000002E}"
+  },
+  {
+    "extension": ".cpp",
+    "clsid": "{8A75C100-7686-4A6C-A186-00000000002F}"
+  },
+  {
+    "extension": ".cc",
+    "clsid": "{8A75C100-7686-4A6C-A186-000000000030}"
+  },
+  {
+    "extension": ".cxx",
+    "clsid": "{8A75C100-7686-4A6C-A186-000000000031}"
+  },
+  {
+    "extension": ".h",
+    "clsid": "{8A75C100-7686-4A6C-A186-000000000032}"
+  },
+  {
+    "extension": ".hpp",
+    "clsid": "{8A75C100-7686-4A6C-A186-000000000033}"
+  },
+  {
+    "extension": ".cs",
+    "clsid": "{8A75C100-7686-4A6C-A186-000000000034}"
+  },
+  {
+    "extension": ".java",
+    "clsid": "{8A75C100-7686-4A6C-A186-000000000035}"
+  },
+  {
+    "extension": ".php",
+    "clsid": "{8A75C100-7686-4A6C-A186-000000000036}"
+  },
+  {
+    "extension": ".rb",
+    "clsid": "{8A75C100-7686-4A6C-A186-000000000037}"
+  },
+  {
+    "extension": ".go",
+    "clsid": "{8A75C100-7686-4A6C-A186-000000000038}"
+  },
+  {
+    "extension": ".rs",
+    "clsid": "{8A75C100-7686-4A6C-A186-000000000039}"
+  },
+  {
+    "extension": ".swift",
+    "clsid": "{8A75C100-7686-4A6C-A186-00000000003A}"
+  },
+  {
+    "extension": ".r",
+    "clsid": "{8A75C100-7686-4A6C-A186-00000000003B}"
+  },
+  {
+    "extension": ".jl",
+    "clsid": "{8A75C100-7686-4A6C-A186-00000000003C}"
+  },
+  {
+    "extension": ".html",
+    "clsid": "{8A75C100-7686-4A6C-A186-00000000003D}"
+  },
+  {
+    "extension": ".htm",
+    "clsid": "{8A75C100-7686-4A6C-A186-00000000003E}"
+  },
+  {
+    "extension": ".css",
+    "clsid": "{8A75C100-7686-4A6C-A186-00000000003F}"
+  },
+  {
+    "extension": ".scss",
+    "clsid": "{8A75C100-7686-4A6C-A186-000000000040}"
+  },
+  {
+    "extension": ".sass",
+    "clsid": "{8A75C100-7686-4A6C-A186-000000000041}"
+  },
+  {
+    "extension": ".less",
+    "clsid": "{8A75C100-7686-4A6C-A186-000000000042}"
+  },
+  {
+    "extension": ".xml",
+    "clsid": "{8A75C100-7686-4A6C-A186-000000000043}"
+  },
+  {
+    "extension": ".markdown",
+    "clsid": "{8A75C100-7686-4A6C-A186-000000000044}"
+  },
+  {
+    "extension": ".json",
+    "clsid": "{8A75C100-7686-4A6C-A186-000000000045}"
+  },
+  {
+    "extension": ".jsonc",
+    "clsid": "{8A75C100-7686-4A6C-A186-000000000046}"
+  },
+  {
+    "extension": ".yaml",
+    "clsid": "{8A75C100-7686-4A6C-A186-000000000047}"
+  },
+  {
+    "extension": ".yml",
+    "clsid": "{8A75C100-7686-4A6C-A186-000000000048}"
+  },
+  {
+    "extension": ".toml",
+    "clsid": "{8A75C100-7686-4A6C-A186-000000000049}"
+  },
+  {
+    "extension": ".ini",
+    "clsid": "{8A75C100-7686-4A6C-A186-00000000004A}"
+  },
+  {
+    "extension": ".conf",
+    "clsid": "{8A75C100-7686-4A6C-A186-00000000004B}"
+  },
+  {
+    "extension": ".cfg",
+    "clsid": "{8A75C100-7686-4A6C-A186-00000000004C}"
+  },
+  {
+    "extension": ".sh",
+    "clsid": "{8A75C100-7686-4A6C-A186-00000000004D}"
+  },
+  {
+    "extension": ".bash",
+    "clsid": "{8A75C100-7686-4A6C-A186-00000000004E}"
+  },
+  {
+    "extension": ".zsh",
+    "clsid": "{8A75C100-7686-4A6C-A186-00000000004F}"
+  },
+  {
+    "extension": ".ps1",
+    "clsid": "{8A75C100-7686-4A6C-A186-000000000050}"
+  },
+  {
+    "extension": ".psm1",
+    "clsid": "{8A75C100-7686-4A6C-A186-000000000051}"
+  },
+  {
+    "extension": ".psd1",
+    "clsid": "{8A75C100-7686-4A6C-A186-000000000052}"
+  },
+  {
+    "extension": ".log",
+    "clsid": "{8A75C100-7686-4A6C-A186-000000000053}"
+  },
+  {
+    "extension": ".sql",
+    "clsid": "{8A75C100-7686-4A6C-A186-000000000054}"
+  },
+  {
+    "extension": ".lua",
+    "clsid": "{8A75C100-7686-4A6C-A186-000000000055}"
+  },
+  {
+    "extension": ".kt",
+    "clsid": "{8A75C100-7686-4A6C-A186-000000000056}"
+  },
+  {
+    "extension": ".kts",
+    "clsid": "{8A75C100-7686-4A6C-A186-000000000057}"
+  },
+  {
+    "extension": ".dart",
+    "clsid": "{8A75C100-7686-4A6C-A186-000000000058}"
+  },
+  {
+    "extension": ".vue",
+    "clsid": "{8A75C100-7686-4A6C-A186-000000000059}"
+  },
+  {
+    "extension": ".svelte",
+    "clsid": "{8A75C100-7686-4A6C-A186-00000000005A}"
+  },
+  {
+    "extension": ".dockerfile",
+    "clsid": "{8A75C100-7686-4A6C-A186-00000000005B}"
+  },
+  {
+    "extension": ".mk",
+    "clsid": "{8A75C100-7686-4A6C-A186-00000000005C}"
+  },
+  {
+    "extension": ".env",
+    "clsid": "{8A75C100-7686-4A6C-A186-00000000005D}"
+  },
+  {
+    "extension": ".gitignore",
+    "clsid": "{8A75C100-7686-4A6C-A186-00000000005E}"
+  },
+  {
+    "extension": ".bat",
+    "clsid": "{8A75C100-7686-4A6C-A186-00000000005F}"
+  },
+  {
+    "extension": ".cmd",
+    "clsid": "{8A75C100-7686-4A6C-A186-000000000060}"
+  },
+  {
+    "extension": ".gitattributes",
+    "clsid": "{8A75C100-7686-4A6C-A186-000000000061}"
+  },
+  {
+    "extension": ".editorconfig",
+    "clsid": "{8A75C100-7686-4A6C-A186-000000000062}"
+  },
+  {
+    "extension": ".docm",
+    "clsid": "{8A75C100-7686-4A6C-A186-000000000063}"
+  },
+  {
+    "extension": ".dot",
+    "clsid": "{8A75C100-7686-4A6C-A186-000000000064}"
+  },
+  {
+    "extension": ".dotx",
+    "clsid": "{8A75C100-7686-4A6C-A186-000000000065}"
+  },
+  {
+    "extension": ".dotm",
+    "clsid": "{8A75C100-7686-4A6C-A186-000000000066}"
+  },
+  {
+    "extension": ".ott",
+    "clsid": "{8A75C100-7686-4A6C-A186-000000000067}"
+  },
+  {
+    "extension": ".fodt",
+    "clsid": "{8A75C100-7686-4A6C-A186-000000000068}"
+  },
+  {
+    "extension": ".xlsm",
+    "clsid": "{8A75C100-7686-4A6C-A186-000000000069}"
+  },
+  {
+    "extension": ".xlsb",
+    "clsid": "{8A75C100-7686-4A6C-A186-00000000006A}"
+  },
+  {
+    "extension": ".xlt",
+    "clsid": "{8A75C100-7686-4A6C-A186-00000000006B}"
+  },
+  {
+    "extension": ".xltx",
+    "clsid": "{8A75C100-7686-4A6C-A186-00000000006C}"
+  },
+  {
+    "extension": ".xltm",
+    "clsid": "{8A75C100-7686-4A6C-A186-00000000006D}"
+  },
+  {
+    "extension": ".ots",
+    "clsid": "{8A75C100-7686-4A6C-A186-00000000006E}"
+  },
+  {
+    "extension": ".fods",
+    "clsid": "{8A75C100-7686-4A6C-A186-00000000006F}"
+  },
+  {
+    "extension": ".pptm",
+    "clsid": "{8A75C100-7686-4A6C-A186-000000000070}"
+  },
+  {
+    "extension": ".pps",
+    "clsid": "{8A75C100-7686-4A6C-A186-000000000071}"
+  },
+  {
+    "extension": ".ppsx",
+    "clsid": "{8A75C100-7686-4A6C-A186-000000000072}"
+  },
+  {
+    "extension": ".ppsm",
+    "clsid": "{8A75C100-7686-4A6C-A186-000000000073}"
+  },
+  {
+    "extension": ".pot",
+    "clsid": "{8A75C100-7686-4A6C-A186-000000000074}"
+  },
+  {
+    "extension": ".potx",
+    "clsid": "{8A75C100-7686-4A6C-A186-000000000075}"
+  },
+  {
+    "extension": ".potm",
+    "clsid": "{8A75C100-7686-4A6C-A186-000000000076}"
+  },
+  {
+    "extension": ".otp",
+    "clsid": "{8A75C100-7686-4A6C-A186-000000000077}"
+  },
+  {
+    "extension": ".fodp",
+    "clsid": "{8A75C100-7686-4A6C-A186-000000000078}"
+  }
+]

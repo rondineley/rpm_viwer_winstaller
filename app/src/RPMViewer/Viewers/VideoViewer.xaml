@@ -1,0 +1,41 @@
+<UserControl x:Class="RPMViewer.Viewers.VideoViewer" xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" xmlns:vlc="clr-namespace:LibVLCSharp.WPF;assembly=LibVLCSharp.WPF" Background="Transparent" Foreground="#EDF0F6">
+ <UserControl.Resources>
+  <Style x:Key="VideoButton" TargetType="Button">
+   <Setter Property="Width" Value="28"/><Setter Property="Height" Value="28"/><Setter Property="Padding" Value="6"/><Setter Property="Margin" Value="1,0"/><Setter Property="Background" Value="Transparent"/><Setter Property="Foreground" Value="#EDF0F6"/><Setter Property="Cursor" Value="Hand"/>
+   <Setter Property="Template"><Setter.Value><ControlTemplate TargetType="Button"><Border x:Name="Surface" Background="{TemplateBinding Background}" CornerRadius="8" Padding="{TemplateBinding Padding}"><ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/></Border><ControlTemplate.Triggers><Trigger Property="IsMouseOver" Value="True"><Setter TargetName="Surface" Property="Background" Value="#232329"/></Trigger><Trigger Property="IsPressed" Value="True"><Setter TargetName="Surface" Property="Background" Value="#34343E"/></Trigger><Trigger Property="IsEnabled" Value="False"><Setter Property="Opacity" Value=".4"/></Trigger></ControlTemplate.Triggers></ControlTemplate></Setter.Value></Setter>
+  </Style>
+  <Style x:Key="VideoSlider" TargetType="Slider">
+   <Setter Property="Height" Value="32"/><Setter Property="VerticalAlignment" Value="Center"/><Setter Property="IsMoveToPointEnabled" Value="True"/><Setter Property="Foreground" Value="#A69AFF"/>
+   <Setter Property="Template"><Setter.Value><ControlTemplate TargetType="Slider"><Grid Background="Transparent"><Track x:Name="PART_Track" Minimum="{TemplateBinding Minimum}" Maximum="{TemplateBinding Maximum}" Value="{Binding Value,RelativeSource={RelativeSource TemplatedParent},Mode=TwoWay}"><Track.DecreaseRepeatButton><RepeatButton Command="Slider.DecreaseLarge"><RepeatButton.Template><ControlTemplate TargetType="RepeatButton"><Border Height="3" CornerRadius="1.5" Background="{Binding Foreground,RelativeSource={RelativeSource AncestorType=Slider}}"/></ControlTemplate></RepeatButton.Template></RepeatButton></Track.DecreaseRepeatButton><Track.IncreaseRepeatButton><RepeatButton Command="Slider.IncreaseLarge"><RepeatButton.Template><ControlTemplate TargetType="RepeatButton"><Border Height="3" CornerRadius="1.5" Background="#33333B"/></ControlTemplate></RepeatButton.Template></RepeatButton></Track.IncreaseRepeatButton><Track.Thumb><Thumb Width="10" Height="10"><Thumb.Template><ControlTemplate TargetType="Thumb"><Ellipse Fill="#F2F4FA"/></ControlTemplate></Thumb.Template></Thumb></Track.Thumb></Track></Grid></ControlTemplate></Setter.Value></Setter>
+  </Style>
+  <Style x:Key="VideoMenu" TargetType="ContextMenu" BasedOn="{StaticResource {x:Type ContextMenu}}"><Setter Property="Background" Value="#101012"/><Setter Property="Foreground" Value="#EDF0F6"/><Setter Property="BorderBrush" Value="#414957"/><Setter Property="FontSize" Value="13"/><Setter Property="Padding" Value="6"/></Style>
+ </UserControl.Resources>
+ <Grid>
+  <Grid.RowDefinitions><RowDefinition Height="*"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
+  <Grid Grid.Row="0" Background="Transparent">
+   <Grid.ColumnDefinitions><ColumnDefinition Width="42"/><ColumnDefinition Width="*"/><ColumnDefinition Width="42"/></Grid.ColumnDefinitions>
+   <Button x:Name="PreviousMediaButton" Grid.Column="0" Style="{StaticResource VideoButton}" Click="PreviousMediaClick" ToolTip="Arquivo anterior · Alt+←" VerticalAlignment="Center"><Path Data="M10 3L5 8L10 13" Width="16" Height="16" Stroke="#EDF0F6" StrokeThickness="1.2"/></Button>
+   <Grid x:Name="VideoViewport" Grid.Column="1" Background="Transparent" ClipToBounds="True">
+    <vlc:VideoView x:Name="Surface" Background="Transparent" HorizontalAlignment="Stretch" VerticalAlignment="Stretch">
+     <Grid x:Name="VideoOverlay" Background="Transparent" PreviewMouseWheel="VideoWheel" PreviewKeyDown="VideoOverlayKey"><Image x:Name="AudioCover" Visibility="Collapsed" Stretch="Uniform" MaxWidth="520" MaxHeight="520" Margin="24" HorizontalAlignment="Center" VerticalAlignment="Center"/><TextBlock x:Name="AudioLabel" Text="♪" FontSize="70" Foreground="#A99DFF" Visibility="Collapsed" HorizontalAlignment="Center" VerticalAlignment="Center"/><TextBlock x:Name="PlaybackStatus" Text="Abrindo arquivo…" TextWrapping="Wrap" MaxWidth="580" HorizontalAlignment="Center" VerticalAlignment="Center" Margin="30" Foreground="#CFD6E4"/></Grid>
+    </vlc:VideoView>
+   </Grid>
+   <Button x:Name="NextMediaButton" Grid.Column="2" Style="{StaticResource VideoButton}" Click="NextMediaClick" ToolTip="Próximo arquivo · Alt+→" VerticalAlignment="Center"><Path Data="M6 3L11 8L6 13" Width="16" Height="16" Stroke="#EDF0F6" StrokeThickness="1.2"/></Button>
+  </Grid>
+  <Border x:Name="ControlsSurface" Grid.Row="1" Background="#ED08090B" BorderBrush="#18FFFFFF" BorderThickness="1" CornerRadius="9" Padding="9,4" Margin="12,5,12,9" Height="64" MaxWidth="440" Width="{Binding ActualWidth,ElementName=VideoViewport}" HorizontalAlignment="Center">
+   <Grid x:Name="VideoTools" IsEnabled="False">
+    <Grid.RowDefinitions><RowDefinition Height="30"/><RowDefinition Height="20"/></Grid.RowDefinitions>
+    <Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition Width="58"/><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/><ColumnDefinition Width="Auto"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+    <Button x:Name="PlayButton" Grid.Column="2" Grid.Row="0" HorizontalAlignment="Center" Style="{StaticResource VideoButton}" Click="PlayClick" ToolTip="Reproduzir · Espaço"><Path x:Name="PlayGlyph" Data="M5 3L13 8L5 13Z" Width="16" Height="16" Stroke="White" Fill="White" StrokeThickness="1.5" StrokeLineJoin="Round"/></Button>
+    <TextBlock x:Name="ElapsedText" Grid.Column="0" Grid.Row="1" Text="00:00" MinWidth="36" FontSize="10" FontFamily="Consolas" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+    <Slider x:Name="SeekSlider" Grid.Column="1" Grid.Row="1" Grid.ColumnSpan="4" Margin="6,0" Height="20" Minimum="0" Maximum="1" SmallChange=".005" LargeChange=".05" Style="{StaticResource VideoSlider}" ToolTip="Posição do vídeo"/>
+    <TextBlock x:Name="DurationText" Grid.Column="5" Grid.Row="1" Text="00:00" MinWidth="36" FontSize="10" FontFamily="Consolas" HorizontalAlignment="Center" VerticalAlignment="Center" Foreground="#A5AFBF"/>
+    <Button x:Name="MuteButton" Grid.Column="0" Grid.Row="0" Style="{StaticResource VideoButton}" Click="MuteClick" ToolTip="Silenciar"><Path x:Name="MuteGlyph" Data="M2 6H5L9 2V14L5 10H2Z M12 5Q16 8 12 11" Width="16" Height="16" Stroke="#EDF0F6" Fill="Transparent" StrokeThickness="1.2" StrokeLineJoin="Round"/></Button>
+    <Slider x:Name="VolumeSlider" Grid.Column="1" Grid.Row="0" Height="24" Minimum="0" Maximum="100" Value="50" AutoToolTipPlacement="TopLeft" AutoToolTipPrecision="1" SmallChange="0.1" LargeChange="1" TickFrequency="0.1" IsSnapToTickEnabled="True" PreviewMouseWheel="VolumeWheel" Style="{StaticResource VideoSlider}" ToolTip="Volume · ajuste fino" Margin="3,0,5,0"/>
+    <Button x:Name="ZoomResetButton" Grid.Column="3" Grid.Row="0" Focusable="False" Style="{StaticResource VideoButton}" Click="ResetZoomClick" ToolTip="Centralizar e restaurar o enquadramento inicial · Ctrl+0" AutomationProperties.Name="Centralizar"><Grid><Path Data="M1 5V1H5 M11 1H15V5 M15 11V15H11 M5 15H1V11 M5 8H11 M8 5V11" Width="15" Height="15" Stroke="#EDF0F6" StrokeThickness="1.1"/><TextBlock x:Name="ZoomText" Visibility="Collapsed" Text="100%"/></Grid></Button>
+    <Button x:Name="MoreButton" Grid.Column="4" Grid.Row="0" Style="{StaticResource VideoButton}" Click="MoreClick" ToolTip="Velocidade, áudio e legendas"><Path Data="M3 7H4V9H3Z M7 7H8V9H7Z M11 7H12V9H11Z" Width="16" Height="16" Fill="#EDF0F6"/></Button>
+    <Button Grid.Column="5" Grid.Row="0" Style="{StaticResource VideoButton}" Click="FullscreenClick" ToolTip="Expandir visualização · F11"><Path Data="M1 5V1H5 M11 1H15V5 M15 11V15H11 M5 15H1V11" Width="16" Height="16" Stroke="#EDF0F6" StrokeThickness="1.2"/></Button>
+   </Grid>
+  </Border>
+ </Grid>
+</UserControl>

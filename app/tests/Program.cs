@@ -1,0 +1,230 @@
+using RPMViewer.Services;
+if(args.Length==2&&args[0]=="--validate-pe")
+{
+ int validated=0;foreach(var path in Directory.EnumerateFiles(args[1],"*",SearchOption.AllDirectories).Where(p=>Path.GetExtension(p).Equals(".dll",StringComparison.OrdinalIgnoreCase)||Path.GetExtension(p).Equals(".exe",StringComparison.OrdinalIgnoreCase))){PeFile.Validate(path);validated++;}
+ Console.WriteLine($"OK: {validated} executáveis/DLLs com estrutura PE completa.");return;
+}
+if(args.Contains("--portable-check"))
+{
+ if(!LibraryStore.IsPortable)throw new Exception("O teste portátil requer portable.flag ao lado do executável de teste.");
+ var expected=Path.Combine(AppContext.BaseDirectory,"Dados");
+ if(LibraryStore.Root!=expected)throw new Exception("Diretório de dados portátil incorreto.");
+ var settings=new LibraryStore();settings.Settings.TextWrap=true;settings.Save();
+ if(!File.Exists(Path.Combine(expected,"preferences.json")))throw new Exception("Preferências não foram gravadas na pasta portátil.");
+ Directory.Delete(expected,true);
+ Console.WriteLine("OK: modo portátil, Dados ao lado do EXE e gravação local de preferências");
+ return;
+}
+var root=Path.Combine(Path.GetTempPath(),"rpm-viewer-tests-"+Guid.NewGuid().ToString("N"));Directory.CreateDirectory(root);
+int checks=0;void Check(bool value,string title){if(!value)throw new Exception(title);checks++;Console.WriteLine("OK: "+title);}
+try
+{
+ for(int i=0;i<=1000;i++)
+ {
+  double percent=i/10d;var gain=PlaybackControls.AudioGain(percent);
+  Check(Math.Abs(gain.NativeVolume*Math.Pow(10,gain.Preamp/20d)-percent)<.00001,"Ganho real de volume: "+percent);
+ }
+ Check(PlaybackControls.AudioGain(0).NativeVolume==0,"Volume zero é silêncio");
+ Check(PlaybackControls.Volume(-1)==0&&PlaybackControls.Volume(101)==100,"Limites de volume");
+ Check(PlaybackControls.LegacyVolume(50)==25,"Migração mantém volume anterior");
+ var glassStore=new LibraryStore(Path.Combine(root,"glass"));Check(glassStore.Settings.MediaGlass,"Fundo de vidro habilitado por padrão");glassStore.Settings.MediaGlass=false;Check(glassStore.Save()&&!new LibraryStore(Path.Combine(root,"glass")).Settings.MediaGlass,"Preferência de fundo sólido persiste ao reabrir");
+ Check(glassStore.Settings.MediaBackdropDim==.64,"Escurecimento inicial do vidro corresponde à referência");glassStore.Settings.MediaBackdropDim=.78;glassStore.Save();Check(new LibraryStore(Path.Combine(root,"glass")).Settings.MediaBackdropDim==.78,"Intensidade de escurecimento persiste ao reabrir");
+ var volumeStore=new LibraryStore(Path.Combine(root,"volume"));volumeStore.Settings.VideoVolumePercent=.1;volumeStore.Settings.VideoMuted=true;Check(volumeStore.Save(),"Salva volume fino");
+ var reopenedVolume=new LibraryStore(Path.Combine(root,"volume"));Check(reopenedVolume.Settings.VideoVolumePercent==.1&&reopenedVolume.Settings.VideoMuted,"Reabrir preserva volume fino e silêncio");
+ var otherWindow=new LibraryStore(Path.Combine(root,"volume"));volumeStore.Settings.VideoVolumePercent=.2;volumeStore.Save();otherWindow.Settings.VideoLoop=false;otherWindow.Save();Check(new LibraryStore(Path.Combine(root,"volume")).Settings.VideoVolumePercent==.2,"Outra janela não sobrescreve volume recente");
+ // Stationary host: the native plane uses viewport coordinates at all zoom levels.
+ foreach(var dpi in new[]{1d,1.25,1.5,2d})foreach(var portrait in new[]{false,true})
+ {
+  uint w=portrait?720u:1920u,h=portrait?1280u:1080u;
+  var previous=(X:0,Y:0,Width:0,Height:0);
+  for(int step=1;step<=180;step++)
+  {
+   double scale=.15+step*.004;
+   var place=MediaZoomGeometry.StationaryPlane(w,h,960,540,scale,37,-21,dpi,dpi);
+   var clip=MediaZoomGeometry.PlaneClip(place.X,place.Y,place.Width,place.Height,(int)(960*dpi),(int)(540*dpi));
+   Check(clip.Left>=0&&clip.Right<=960*dpi&&clip.Top>=0&&clip.Bottom<=540*dpi&&clip.Left<=clip.Right&&clip.Top<=clip.Bottom,"Recorte nativo contido durante zoom/DPI");
+   Check(Math.Abs(place.X/dpi+w*scale/2-(480+37))<=.51/dpi,"Centro estável ao cruzar a borda horizontal");
+   Check(Math.Abs(place.Y/dpi+h*scale/2-(270-21))<=.51/dpi,"Centro estável ao cruzar a borda vertical");
+   if(step>1)Check(place.Width>=previous.Width&&place.Height>=previous.Height,"Plano cresce sem inversão durante zoom");
+   previous=place;
+  }
+ }
+ var offscreen=MediaZoomGeometry.PlaneClip(3000,-500,100,100,960,540);
+ Check(offscreen.Left==offscreen.Right&&offscreen.Top==offscreen.Bottom,"Plano fora da janela tem recorte vazio");
+ Check(MediaZoomGeometry.PlaneClip(0,0,1920,1080,640,360)==(0,0,640,360),"Redimensionar recalcula recorte mesmo sem mover plano");
+ foreach(var anchor in new[]{(-300d,100d),(210d,-170d),(0d,0d)})
+ {
+  double fromScale=.8,x=45,y=-17,nextScale=1.7;
+  var dest=MediaZoomGeometry.AnchorTarget(fromScale,x,y,nextScale,anchor.Item1,anchor.Item2);
+  for(int f=0;f<=20;f++)
+  {
+   double t=f/20d,scale=fromScale+(nextScale-fromScale)*t;
+   double px=x+(dest.X-x)*t,py=y+(dest.Y-y)*t;
+   Check(Math.Abs((anchor.Item1-px)/scale-(anchor.Item1-x)/fromScale)<1e-7&&Math.Abs((anchor.Item2-py)/scale-(anchor.Item2-y)/fromScale)<1e-7,"Mover cursor durante zoom preserva nova âncora em cada quadro");
+  }
+ }
+ // A sequence of frames must converge without overshoot and preserve the anchor.
+ double animated=1,ax=0,ay=0;
+ var goal=MediaZoomGeometry.At(1,0,0,200,-100,480);
+ for(int frame=0;frame<120;frame++)
+ {
+  double f=MediaZoomGeometry.SmoothFraction(1d/60);
+  animated+=(goal.Scale-animated)*f;ax+=(goal.X-ax)*f;ay+=(goal.Y-ay)*f;
+  Check(animated>=1&&animated<=goal.Scale,"Zoom suave sem ultrapassar destino");
+  Check(Math.Abs((200-ax)/animated-200)<1e-7&&Math.Abs((-100-ay)/animated+100)<1e-7,"Âncora preservada durante animação");
+ }
+ Check(Math.Abs(animated-goal.Scale)<1e-9,"Zoom suave converge");
+ double remain30=Math.Pow(1-MediaZoomGeometry.SmoothFraction(1d/30),30);
+ double remain144=Math.Pow(1-MediaZoomGeometry.SmoothFraction(1d/144),144);
+ Check(Math.Abs(remain30-remain144)<1e-12,"Suavização independente da frequência");
+ Check(MediaZoomGeometry.SmoothFraction(0)==0,"Sem tempo decorrido não há salto");
+ var forward=MediaZoomGeometry.At(1,0,0,0,0,120);
+ Check(Math.Abs(MediaZoomGeometry.At(forward.Scale,forward.X,forward.Y,0,0,-120).Scale-1)<1e-9,"Zoom reversível");
+ Check(MediaZoomGeometry.At(.01,0,0,0,0,-120).Scale==.01&&MediaZoomGeometry.At(30,0,0,0,0,120).Scale==30,"Limites de zoom iguais aos das imagens");
+ // The decoded point under the cursor must be invariant, not merely the displayed percentage.
+ foreach(var old in new[]{.01,.5,1d,5d,30d})foreach(var delta in new[]{-120,-15,15,120})
+ {
+  var next=MediaZoomGeometry.At(old,70,-25,200,-100,delta);
+  Check(Math.Abs((200-next.X)/next.Scale-(200-70)/old)<1e-7&&Math.Abs((-100-next.Y)/next.Scale-(-100+25)/old)<1e-7,"Zoom mantém o pixel sob o cursor: "+old+" / "+delta);
+  Check(next.Scale>=.01&&next.Scale<=30,"Zoom respeita os mesmos limites das imagens");
+ }
+ Check(MediaZoomGeometry.DisplaySize(1920,1080,1,1,5)==(1080u,1920u),"Vídeo de celular girado usa dimensões de exibição");
+ Check(MediaZoomGeometry.DisplaySize(720,576,16,15,0)==(768u,576u),"Proporção de pixel SAR é considerada");
+ foreach(var dims in new[]{(720u,1280u),(1920u,1080u),(3840u,2160u)})foreach(var dpi in new[]{1d,1.25,1.5,2d})
+ {
+  var max=MediaZoomGeometry.MaximumVideoScale(dims.Item1,dims.Item2,dpi,dpi);
+  var limited=MediaZoomGeometry.At(1,0,0,150,100,12000,max);
+  var pos=MediaZoomGeometry.NativePlane(dims.Item1,dims.Item2,960,540,limited.Scale,limited.X,limited.Y,dpi,dpi);
+  Check(pos.Width<=8192&&pos.Height<=8192,"Plano de vídeo limitado em pixels físicos: "+dims+" / "+dpi);
+  Check(Math.Abs((150-limited.X)/limited.Scale-150)<1e-7,"Limite de zoom não desloca o ponto sob o cursor");
+  double viewportX=(960-dims.Item1*limited.Scale)/2+limited.X;
+  var visible=MediaZoomGeometry.Visible(dims.Item1,dims.Item2,960,540,limited.Scale,limited.X,limited.Y);
+  Check(Math.Abs((visible.Left+pos.X/dpi)-viewportX)<=1/dpi,"Janela filha mantém a posição do quadro completo ao limitar");
+ }
+ var nativePlane=MediaZoomGeometry.NativePlane(1920,1080,960,540,1,0,0,1,1);
+ Check(nativePlane==(-480,-270,1920,1080),"Zoom 100% move o quadro inteiro e não altera recorte no decodificador");
+ var movedPlane=MediaZoomGeometry.NativePlane(1920,1080,960,540,1,100,50,1,1);
+ Check(movedPlane.Width==nativePlane.Width&&movedPlane.Height==nativePlane.Height&&movedPlane.X-nativePlane.X==100&&movedPlane.Y-nativePlane.Y==50,"Arraste altera somente posição, mantendo tamanho do vídeo");
+ var fitVideo=MediaZoomGeometry.Visible(1920,1080,960,540,.5,0,0);
+ Check(fitVideo.Visible&&fitVideo.Crop==null&&fitVideo.Left==0&&fitVideo.Top==0&&fitVideo.Width==960&&fitVideo.Height==540,"Ajustar mostra o quadro inteiro sem recorte");
+ var originalVideo=MediaZoomGeometry.Visible(1920,1080,960,540,1,0,0);
+ Check(originalVideo.Crop=="960x540+480+270","100% mostra pixels originais e recorta somente o excedente");
+ var smallVideo=MediaZoomGeometry.Visible(1920,1080,960,540,.1,0,0);
+ Check(smallVideo.Crop==null&&smallVideo.Width==192&&smallVideo.Left==384,"Reduzir abaixo do ajuste deixa margens pretas como nas imagens");
+ Check(!MediaZoomGeometry.Visible(1920,1080,960,540,1,5000,0).Visible,"Arraste fora da área não desenha HWND sobre os controles");
+ var movedVideo=MediaZoomGeometry.Visible(1920,1080,960,540,1,480,270);
+ Check(movedVideo.Crop=="960x540+0+0","Arrastar para baixo/direita revela o canto superior esquerdo");
+ Check(!MediaZoomGeometry.Visible(0,1080,960,540,1,0,0).Visible,"Sem dimensões de vídeo não gera geometria inválida");
+ foreach(var factor in new[]{.01,.1,.5,1d,4d,30d})foreach(var pan in new[]{-5000d,-300d,0d,300d,5000d})
+ {
+  var v=MediaZoomGeometry.Visible(1920,1080,960,540,factor,pan,pan/2);
+  Check(!v.Visible||(v.Left>=0&&v.Top>=0&&v.Left+v.Width<=960.00001&&v.Top+v.Height<=540.00001),"Janela nativa fica contida no viewport: "+factor+" / "+pan);
+ }
+ Check(PlaybackControls.WheelDelta(0x00780000)==120&&PlaybackControls.WheelDelta(0xff880000)==-120,"Delta nativo da roda preserva sinal");
+ Check(PlaybackControls.WheelDelta(0x000f0000)==15,"Roda de alta resolução preserva delta parcial");
+ Check(PlaybackControls.WheelInside(-1800,-900,-1920,-1080,0,0),"Vídeo em monitor com coordenadas negativas");
+ Check(!PlaybackControls.WheelInside(0,-900,-1920,-1080,0,0)&&!PlaybackControls.WheelInside(-1800,0,-1920,-1080,0,0),"Bordas externas e controles fora do vídeo não capturam a roda");
+ Check(!MediaZoomGeometry.Visible(1920,1080,960,540,double.NaN,0,0).Visible,"Escala inválida não produz geometria nativa");
+ foreach(var dimensions in new[]{(1920u,1080u),(1080u,1920u),(3840u,2160u),(641u,481u),(1u,1u)})
+ {
+  for(int z=11;z<=40;z++)
+  {
+   var v=MediaZoomGeometry.Visible(dimensions.Item1,dimensions.Item2,640,360,z/10d,51,-17);
+   var geometry=v.Crop??$"{dimensions.Item1}x{dimensions.Item2}+0+0";
+   var parts=geometry.Split(new[]{'x','+'}).Select(uint.Parse).ToArray();
+   Check(parts[0]>0&&parts[1]>0&&parts[0]+parts[2]<=dimensions.Item1&&parts[1]+parts[3]<=dimensions.Item2,"Recorte permanece no quadro: "+dimensions+" / "+z);
+  }
+ }
+ double smallWheel=1;for(int i=0;i<8;i++)smallWheel=MediaZoomGeometry.At(smallWheel,0,0,0,0,15).Scale;
+ Check(Math.Abs(smallWheel-MediaZoomGeometry.At(1,0,0,0,0,120).Scale)<1e-9,"Oito deltas parciais equivalem a um passo da roda");
+ var image=Path.Combine(root,"Árvore e coração.PNG");File.WriteAllText(image,"fixture para navegação");
+ var second=Path.Combine(root,"Foto.jpg");File.WriteAllText(second,"fixture");
+ File.WriteAllText(Path.Combine(root,"Relatório.pdf"),"fixture");File.WriteAllText(Path.Combine(root,"Planilha.xlsx"),"fixture");File.WriteAllText(Path.Combine(root,"ignorado.exe"),"fixture");
+ var all=FileNavigation.ReadFolder(root,false,CancellationToken.None);Check(all.Length==4,"Lista apenas formatos suportados, incluindo nomes acentuados");
+ var images=FileNavigation.ReadFolder(root,true,CancellationToken.None);Check(images.Length==2&&images.Contains(image),"Navegação de imagens não inclui documentos");
+ Check(FileNavigation.Neighbor(images[0],images,1)==images[1],"Próxima imagem");
+ Check(FileNavigation.Neighbor(images[0],images,-1)==images[^1],"Anterior retorna ao final da pasta");
+ Check(FileNavigation.Neighbor(image,new[]{image},1)==null,"Um arquivo não é recarregado em loop");
+ var audio=Path.Combine(root,"Música.MP3");var video=Path.Combine(root,"Clipe.mp4");File.WriteAllText(audio,"áudio");File.WriteAllText(video,"vídeo");
+ var media=FileNavigation.ReadMediaFolder(root,CancellationToken.None);
+ Check(FileKinds.Kind(audio)=="Áudios"&&media.Contains(audio)&&media.Contains(video)&&media.Contains(image)&&!media.Any(p=>p.EndsWith(".pdf",StringComparison.OrdinalIgnoreCase)),"Músicas, imagens e vídeos compartilham a navegação sem incluir PDFs");
+ using var canceled=new CancellationTokenSource();canceled.Cancel();bool didCancel=false;try{FileNavigation.ReadFolder(root,false,canceled.Token);}catch(OperationCanceledException){didCancel=true;}Check(didCancel,"Cancelamento da leitura de pasta");
+ var key=LibraryStore.Key(image);File.AppendAllText(image," alterado");Check(key!=LibraryStore.Key(image),"Cache é invalidado quando arquivo muda");
+ Check(File.ReadAllText(image)=="fixture para navegação alterado","Navegação e cache preservam o conteúdo original");
+ Check(WorkAreaBounds.FromRectangles(0,0,0,0,1920,1040)==new WorkAreaBounds(0,0,1920,1040),"Maximização reserva barra inferior de 40 pixels");
+ Check(WorkAreaBounds.FromRectangles(-1920,0,-1880,0,0,1080)==new WorkAreaBounds(40,0,1880,1080),"Monitor secundário negativo com barra à esquerda");
+ Check(WorkAreaBounds.FromRectangles(0,-1440,0,-1400,2560,0)==new WorkAreaBounds(0,40,2560,1400),"Monitor acima do principal com barra no topo");
+ Check(WorkAreaBounds.FromRectangles(0,0,0,0,3840,2100)==new WorkAreaBounds(0,0,3840,2100),"Área útil é calculada em pixels físicos, sem escala DPI duplicada");
+ var settingsDirectory=Path.Combine(root,"settings");Directory.CreateDirectory(settingsDirectory);
+ var preferences=Path.Combine(settingsDirectory,"preferences.json");
+ File.WriteAllText(preferences,"{\"Recent\":null,\"Positions\":null,\"LibreOffice\":null,\"CacheLimitMb\":-1}");
+ var nulls=new LibraryStore(settingsDirectory);
+ Check(nulls.Settings.Recent.Count==0&&nulls.Settings.Positions.Count==0&&nulls.Settings.CacheLimitMb==16,"Campos nulos e limite negativo não impedem a inicialização");
+ File.WriteAllText(preferences,"{\"Recent\":[null,\"\",\"Foto.JPG\",\"foto.jpg\"],\"Positions\":{\"Video.mp4\":1000,\"video.mp4\":2000,\"negativo.mp4\":-10}}");
+ var duplicates=new LibraryStore(settingsDirectory);
+ Check(duplicates.Settings.Recent.SequenceEqual(new[]{"Foto.JPG"})&&duplicates.Settings.Positions.Count==1&&duplicates.Settings.Positions["VIDEO.MP4"]==2000,"Histórico inválido é filtrado; posições com caixa duplicada são preservadas sem exceção");
+ File.WriteAllText(preferences,"{JSON inválido");
+ Check(new LibraryStore(settingsDirectory).Settings.Recent.Count==0,"JSON corrompido usa preferências padrão");
+ var a=new LibraryStore(settingsDirectory);var b=new LibraryStore(settingsDirectory);
+ a.Settings.VideoVolume=30;b.Settings.VideoVolume=70;
+ var saves=await Task.WhenAll(Task.Run(()=>Enumerable.Range(0,30).All(_=>a.Save())),Task.Run(()=>Enumerable.Range(0,30).All(_=>b.Save())));
+ var saved=System.Text.Json.JsonDocument.Parse(File.ReadAllText(preferences));
+ Check(saves.All(v=>v)&&new[]{30d,70d}.Contains(saved.RootElement.GetProperty("VideoVolume").GetDouble()),"Duas instâncias salvam sem colidir no arquivo temporário nem corromper JSON");saved.Dispose();
+ File.WriteAllText(preferences,"[]");Check(new LibraryStore(settingsDirectory).Save(),"Preferências JSON com tipo incorreto são recuperadas ao salvar");
+ var first=new LibraryStore(settingsDirectory);var other=new LibraryStore(settingsDirectory);
+ first.Settings.VideoVolume=7;first.Settings.Recent.Add("Árvore.jpg");first.Settings.Positions["a.mp4"]=123;Check(first.Save(),"Primeira janela salva alterações próprias");
+ other.Settings.TextFontSize=20;other.Settings.Recent.Add("B.docx");other.Settings.Positions["b.mp4"]=456;Check(other.Save(),"Segunda janela salva a partir de preferências antigas");
+ var merged=new LibraryStore(settingsDirectory);
+ Check(merged.Settings.VideoVolume==7&&merged.Settings.TextFontSize==20,"Alterações independentes de duas janelas são mescladas");
+ Check(merged.Settings.Positions["a.mp4"]==123&&merged.Settings.Positions["b.mp4"]==456,"Posições de arquivos diferentes sobrevivem à concorrência");
+ Check(merged.Settings.Recent.Contains("Árvore.jpg")&&merged.Settings.Recent.Contains("B.docx"),"Recentes das duas janelas são preservados");
+ StartupRecovery.Begin();
+ var prefix="startup-"+Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(System.Text.Encoding.UTF8.GetBytes(AppContext.BaseDirectory)))[..12]+"-";
+ var own=Path.Combine(Path.GetTempPath(),"RPMViewer",prefix+Environment.ProcessId+".pending");
+ Check(File.Exists(own),"Marcador de inicialização pertence ao próprio processo");
+ var sibling=Path.Combine(Path.GetDirectoryName(own)!,prefix+"sibling.pending");File.WriteAllText(sibling,Environment.ProcessId.ToString());StartupRecovery.Complete();
+ Check(!File.Exists(own)&&File.Exists(sibling),"Fechar uma janela não apaga marcador de outra janela");File.Delete(sibling);
+ var unwritable=Path.Combine(root,"write-failure");var blockedStore=new LibraryStore(unwritable);Directory.Delete(unwritable,true);File.WriteAllText(unwritable,"preservar");
+ Check(!blockedStore.Save()&&!string.IsNullOrEmpty(blockedStore.LastSaveError)&&File.ReadAllText(unwritable)=="preservar","Falha de gravação não derruba a aplicação nem altera o obstáculo existente");
+ var blockedApplication=Path.Combine(root,"blocked-app");File.WriteAllText(blockedApplication,"preservar");
+ var fallback=DataDirectory.Select(blockedApplication,true);
+ try{Check(fallback!=Path.Combine(blockedApplication,"Dados")&&Directory.Exists(Path.Combine(fallback,"Cache")),"Pasta portátil inacessível seleciona alternativa gravável");}
+ finally{Directory.Delete(fallback,true);}
+ var fits=new[]{(4000d,6000d,1280d,720d,0),(6000d,4000d,1280d,720d,0),(4000d,6000d,720d,1280d,90),(12000d,1000d,1920d,1080d,0),(1000d,12000d,1920d,1080d,270),(640d,480d,1920d,1080d,180)};
+ foreach(var fit in fits)
+ {
+  double scale=ImageGeometry.FitScale(fit.Item1,fit.Item2,fit.Item3,fit.Item4,fit.Item5);
+  var bounds=ImageGeometry.RotatedSize(fit.Item1,fit.Item2,fit.Item5);
+  Check(bounds.Width*scale<=fit.Item3+.0001&&bounds.Height*scale<=fit.Item4+.0001,$"Imagem inteira cabe no viewport: {fit.Item1}×{fit.Item2}, rotação {fit.Item5}°");
+ }
+ var fill=ImageGeometry.FitScale(4000,6000,1280,720,0,true);
+ Check(fill>ImageGeometry.FitScale(4000,6000,1280,720,0),"Preencher é explícito e distinto de Ajustar sem corte");
+ Check(ImageGeometry.FitScale(4000,6000,0,0,0)==1,"Viewport ainda sem layout não produz escala inválida");
+ var pePath=Path.Combine(root,"native-fixture.dll");var peBytes=new byte[1024];using(var memory=new MemoryStream(peBytes))using(var writer=new BinaryWriter(memory)){writer.Write((ushort)0x5A4D);memory.Position=60;writer.Write((uint)128);memory.Position=128;writer.Write((uint)0x4550);writer.Write((ushort)0x8664);writer.Write((ushort)1);memory.Position=148;writer.Write((ushort)0);memory.Position=168;writer.Write((uint)512);writer.Write((uint)512);}File.WriteAllBytes(pePath,peBytes);PeFile.Validate(pePath);Check(true,"Verificador aceita PE com seções completas");using(var truncated=new FileStream(pePath,FileMode.Open,FileAccess.Write))truncated.SetLength(800);bool rejected=false;try{PeFile.Validate(pePath);}catch(InvalidDataException){rejected=true;}Check(rejected,"Verificador rejeita DLL truncada antes de iniciar o motor");
+ var thumbText=Path.Combine(root,"Prévia çãõ.txt");File.WriteAllText(thumbText,"ação\r\ncoração\tvalor",new System.Text.UTF8Encoding(true));var originalThumb=File.ReadAllBytes(thumbText);
+ Check(ThumbnailText.Read(thumbText)=="ação\ncoração\tvalor","Miniatura lê acentos e normaliza CRLF sem perder conteúdo");
+ Check(File.ReadAllBytes(thumbText).SequenceEqual(originalThumb),"Prévia de texto não modifica o original");
+ File.WriteAllText(thumbText,"Olá\nInformação",System.Text.Encoding.Unicode);Check(ThumbnailText.Read(thumbText)=="Olá\nInformação","Miniatura detecta BOM UTF-16");
+ System.Text.Encoding.RegisterProvider(System.Text.CodePagesEncodingProvider.Instance);File.WriteAllText(thumbText,"Coração e ação",System.Text.Encoding.GetEncoding(1252));Check(ThumbnailText.Read(thumbText)=="Coração e ação","Miniatura usa Windows-1252 quando UTF-8 é inválido");
+ File.WriteAllText(thumbText,string.Join("\n",Enumerable.Repeat(new string('a',200),1000)));var limitedPreview=ThumbnailText.Read(thumbText);Check(limitedPreview.Split('\n').Length==32&&limitedPreview.Split('\n').All(l=>l.Length==100),"Miniatura de texto limita leitura e quantidade de linhas/caracteres exibidos");
+ File.WriteAllBytes(thumbText,new byte[]{0,1,2,3,4,5,6});bool thumbnailBinaryRejected=false;try{ThumbnailText.Read(thumbText);}catch(InvalidDataException){thumbnailBinaryRejected=true;}Check(thumbnailBinaryRejected,"Miniatura não trata binário como código-fonte");
+ File.WriteAllText(thumbText,"<script>não executar</script>");Check(ThumbnailText.Read(thumbText)=="<script>não executar</script>","HTML na miniatura é texto literal, preservando as marcações");
+ Check(ContentSearch.Next("ação texto AÇÃO","ação",0)==0,"Pesquisa encontra conteúdo acentuado");
+ Check(ContentSearch.Next("ação texto AÇÃO","ação",4)==11,"Pesquisa continua após a seleção sem distinguir maiúsculas");
+ Check(ContentSearch.Next("um dois um","um",10)==0,"Pesquisa retorna ao início após a última ocorrência");
+ Check(ContentSearch.Next("arquivo","ausente",0)==-1,"Pesquisa informa ausência sem inventar resultado");
+ Check(ContentSearch.Next("arquivo","",0)==-1,"Consulta vazia não gera seleção infinita");
+ Check(ContentSearch.Next("arquivo","ar",-100)==0,"Pesquisa limita posição inicial inválida");
+ Check(OnlinePlayback.IsDirect(new Uri("https://exemplo.test/LIVE.M3U8?token=abc")),"HLS com assinatura e extensão maiúscula é mídia direta");
+ Check(OnlinePlayback.IsDirect(new Uri("https://exemplo.test/live.mpd")),"DASH é encaminhado ao player direto");
+ Check(!OnlinePlayback.IsDirect(new Uri("https://www.twitch.tv/canal")),"Página de canal é encaminhada ao navegador de plataforma");
+ Check(!OnlinePlayback.IsDirect(new Uri("https://exemplo.test/assistir?video=live.m3u8")),"Extensão em query não transforma página em stream");
+ Check(OnlinePlayback.IsAdvertising(new Uri("https://securepubads.g.doubleclick.net/ads")),"Filtro reconhece subdomínio de publicidade");
+ Check(OnlinePlayback.IsAdvertising(new Uri("https://googlesyndication.com/ads")),"Filtro reconhece domínio publicitário exato");
+ Check(!OnlinePlayback.IsAdvertising(new Uri("https://doubleclick.net.outro.test/video")),"Filtro não bloqueia domínio com sufixo diferente");
+ Check(!OnlinePlayback.IsAdvertising(new Uri("https://cdn.googlevideo.com/playback")),"Filtro não bloqueia o domínio de conteúdo do vídeo");
+ TextDocumentChecks.Run(root,Check);
+ WorkbookChecks.Run(root,Check);
+ AlbumArtChecks.Run(root,Check);
+ Console.WriteLine($"{checks} verificações passaram.");
+}finally{Directory.Delete(root,true);}

@@ -4,9 +4,17 @@
 
 O RPM Viewer é um visualizador local para Windows 10 e 11 (64 bits). A interface tem tema escuro AMOLED e controles compactos, com mais espaço para o arquivo que você está vendo.
 
-[**Versões e downloads**](https://github.com/rondineley/rpm_viwer_winstaller/releases) · [**Código-fonte e documentação**](https://github.com/rondineley/rpm_visualizador_w10_11)
+[**Versões e downloads**](https://github.com/rondineley/rpm_viwer_winstaller/releases) · [**Código-fonte e documentação atual**](app/)
 
 **[Baixar RPM Viewer 0.10.9 para Windows x64](https://github.com/rondineley/rpm_viwer_winstaller/releases/download/v0.10.9/RPMViewer-0.10.9-Setup-x64.exe)** · [Notas da versão e código-fonte](https://github.com/rondineley/rpm_viwer_winstaller/releases/tag/v0.10.9)
+
+## Atualização 0.10.14
+
+[**Baixar atualizador 0.10.14 x64**](https://github.com/rondineley/rpm_viwer_winstaller/raw/refs/heads/main/updates/v0.10.14/RPMViewer-0.10.14-Atualizar-x64.exe) · [Código atual](app/) · [Histórico](CHANGELOG.md) · [Notas](app/docs/ATUALIZACAO-0.10.14.md) · [Testes e limitações](app/docs/TESTES-0.10.14.md)
+
+O atualizador requer uma instalação completa 0.10.0 a 0.10.13. Para instalar do zero, use o Setup 0.10.9 abaixo e depois o atualizador 0.10.14. Feche o programa antes de atualizar. A revisão 0.10.14 tem interface de mídia inspirada nas referências do Telegram Desktop; compilação concluída, validação visual no Windows pendente.
+
+Cada atualização deve incluir documentação, código e pacote disponível no GitHub conforme [AGENTS.md](AGENTS.md). O arquivo desta revisão foi publicado em `updates/v0.10.14/`; não se trata de uma nova GitHub Release.
 
 ## Prévias da interface
 

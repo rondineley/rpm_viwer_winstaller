@@ -1,0 +1,4 @@
+62863f0f0611a16ccf124b4f15650c3b66624504eba74d7cde1e2ae5d951249b  installer/dependencies/MicrosoftEdgeWebView2RuntimeInstallerX64.exe
+
+Evergreen Standalone x64 oficial, obtido em 2026-11-02: https://go.microsoft.com/fwlink/?linkid=2124701
+Novos builds verificam assinatura Microsoft pelo build.ps1.

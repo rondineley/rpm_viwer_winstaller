@@ -1,0 +1,32 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType><TargetFramework>net8.0-windows10.0.19041.0</TargetFramework>
+    <SupportedOSPlatformVersion>10.0.17763.0</SupportedOSPlatformVersion>
+    <UseWPF>true</UseWPF><EnableWindowsTargeting>true</EnableWindowsTargeting>
+    <Nullable>enable</Nullable><ImplicitUsings>enable</ImplicitUsings>
+    <RuntimeIdentifier>win-x64</RuntimeIdentifier><PlatformTarget>x64</PlatformTarget>
+    <ApplicationIcon>../../assets/rpm.ico</ApplicationIcon><Version>0.10.14</Version>
+
+    <StartupObject>RPMViewer.Program</StartupObject>
+    <AssemblyName>RPMViewer</AssemblyName><Company>RPM</Company><Product>RPM Viewer</Product>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="Microsoft.Web.WebView2" Version="1.0.2903.40" />
+    <PackageReference Include="LibVLCSharp.WPF" Version="3.9.0" />
+    <!-- Keep the portable/WPF binding when Windows SDK APIs are enabled; do not select WinUI assets. -->
+    <PackageReference Include="LibVLCSharp" Version="3.9.0" ExcludeAssets="all" GeneratePathProperty="true" />
+    <PackageReference Include="Microsoft.WindowsAppSDK" Version="1.5.240627000" ExcludeAssets="all" />
+    <PackageReference Include="SharpDX" Version="4.2.0" ExcludeAssets="all" />
+    <PackageReference Include="SharpDX.DXGI" Version="4.2.0" ExcludeAssets="all" />
+    <PackageReference Include="SharpDX.Direct3D11" Version="4.2.0" ExcludeAssets="all" />
+    <Reference Include="LibVLCSharp"><HintPath>$(PkgLibVLCSharp)/lib/net6.0/LibVLCSharp.dll</HintPath><Private>true</Private></Reference>
+    <PackageReference Include="VideoLAN.LibVLC.Windows" Version="3.0.21" />
+    <PackageReference Include="ExcelDataReader" Version="3.7.0" />
+    <PackageReference Include="System.Text.Encoding.CodePages" Version="8.0.0" />
+    <PackageReference Include="SkiaSharp" Version="4.152.3" />
+    <PackageReference Include="Markdig" Version="0.37.0" />
+    <PackageReference Include="ExcelNumberFormat" Version="1.1.0" />
+    <PackageReference Include="PdfPig" Version="0.1.16" />
+  </ItemGroup>
+  <Target Name="TrimUnusedNativeArchitecture" AfterTargets="Publish"><RemoveDir Directories="$(PublishDir)libvlc/win-x86" /><ItemGroup Condition="'$(Configuration)'=='Release'"><_ReleaseSymbols Include="$(PublishDir)**/*.pdb" /></ItemGroup><Delete Files="@(_ReleaseSymbols)" /></Target>
+</Project>

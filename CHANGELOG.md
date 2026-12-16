@@ -1,0 +1,15 @@
+# Histórico de atualizações
+
+As versões abaixo foram preparadas neste atendimento. A aparência e a instalação no Windows não foram verificadas neste ambiente Linux.
+
+| Versão | Alterações | Validação registrada |
+| --- | --- | --- |
+| 0.10.14 | Interface de mídia inspirada nas referências do Telegram Desktop; ações de imagens nos cantos e vídeo com painel compacto de duas linhas | Compilação Release e conferência dos arquivos do pacote; visual pendente |
+| 0.10.13 | Removido fundo preto WPF; recorte nativo conferido contra a região real do Windows | Compilação e 7446 verificações automatizadas; visual pendente |
+| 0.10.12 | Host WPF fixo; recorte/posicionamento nativo e âncora de zoom revisados | Compilação e 7446 verificações automatizadas; visual pendente |
+| 0.10.11 | Zoom ligado aos quadros da interface; transição mais gradual e inversão da roda | Compilação e 1629 verificações automatizadas; visual pendente |
+| 0.10.10 | Zoom progressivo; buffer local 50 ms e descoberta automática de legendas desativada | Compilação e 1629 verificações automatizadas; ganho de velocidade não medido |
+
+Os testes automatizados incluem regressões e verificações de geometria; não demonstram ausência de falhas de apresentação do LibVLC/driver. Os relatos posteriores do usuário de zoom e fundo incorretos motivaram as correções seguintes.
+
+Detalhes e limitações de cada versão: [documentação](app/docs/). Regra de publicação: [AGENTS.md](AGENTS.md).

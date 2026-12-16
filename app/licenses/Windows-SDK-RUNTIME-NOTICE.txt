@@ -1,0 +1,6 @@
+Microsoft.Windows.SDK.NET.dll — Microsoft Windows SDK .NET projection.
+WinRT.Runtime.dll — C#/WinRT runtime, Microsoft Corporation, MIT license (CsWinRT-MIT.txt).
+Windows SDK targeting pack used: Microsoft.Windows.SDK.NET.Ref 10.0.19041.56.
+Windows SDK terms: https://aka.ms/WinSDKLicenseURL
+Windows.Data.Pdf itself is a Windows system component; it is not copied from another computer or redistributed in this package.
+Microsoft.WindowsAppSDK and SharpDX transitive runtime assets are excluded: this application uses WPF and the portable LibVLCSharp binding, not WinUI.
