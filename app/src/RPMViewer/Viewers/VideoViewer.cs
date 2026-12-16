@@ -26,7 +26,7 @@ public sealed partial class VideoViewer : UserControl, IDisposable
  readonly object inputGate=new();readonly List<VideoWheelInput.Input> pendingInput=new();
  bool renderingAttached;TimeSpan lastRenderingTime=TimeSpan.MinValue;
  VideoWheelInput? wheelInput;NativeVideoPlane? plane;bool warnedDimensions;
- double targetScale=1,targetX,targetY;bool zoomAnimating;
+ double targetScale=1,targetX,targetY,scaleVelocity,xVelocity,yVelocity;bool zoomAnimating;
  readonly System.Diagnostics.Stopwatch zoomClock=new();
  Window? hostWindow;
  static readonly Geometry PlayShape=Geometry.Parse("M5 3L13 8L5 13Z"),PauseShape=Geometry.Parse("M5 3V13 M11 3V13"),MutedShape=Geometry.Parse("M2 6H5L9 2V14L5 10H2Z M12 6L16 10 M16 6L12 10"),SoundShape=Geometry.Parse("M2 6H5L9 2V14L5 10H2Z M12 5Q16 8 12 11");
@@ -36,7 +36,7 @@ public sealed partial class VideoViewer : UserControl, IDisposable
  public VideoViewer(string file,LibraryStore library,CancellationToken cancellation=default,bool internet=false)
  {
   path=file;store=library;token=cancellation;network=internet;audioOnly=FileKinds.Kind(network?new Uri(file).AbsolutePath:file)=="Áudios";InitializeComponent();
-  if(audioOnly)AudioLabel.Visibility=Visibility.Visible;
+  if(audioOnly){AudioLabel.Visibility=Visibility.Visible;Surface.Visibility=Visibility.Collapsed;}
   PreviousMediaButton.Visibility=NextMediaButton.Visibility=network?Visibility.Collapsed:Visibility.Visible;
   loop=store.Settings.VideoLoop;VolumeSlider.Value=store.Settings.VideoVolumePercent??PlaybackControls.LegacyVolume(store.Settings.VideoVolume);
   UpdateVolumeLabel();
@@ -65,8 +65,7 @@ public sealed partial class VideoViewer : UserControl, IDisposable
     if(disposed)return;
     player=await Task.Run(()=>new LibVLCSharp.Shared.MediaPlayer(engine),token);
     if(disposed){player.Dispose();player=null;return;}
-    Surface.MediaPlayer=player;
-    if(!audioOnly){plane=new NativeVideoPlane(player.Hwnd);player.Hwnd=plane.Handle;player.Scale=0;player.CropGeometry="";}
+    if(!audioOnly){Surface.UpdateLayout();plane=new NativeVideoPlane(Surface.Handle);player.Hwnd=plane.Handle;player.Scale=0;player.CropGeometry="";}
     ApplyVolume();player.Mute=store.Settings.VideoMuted;
     player.EnableKeyInput=false;player.EnableMouseInput=false;
     player.Playing+=PlaybackStarted;player.Buffering+=Buffering;player.EncounteredError+=PlaybackError;player.EndReached+=PlaybackEnded;
@@ -204,8 +203,12 @@ public sealed partial class VideoViewer : UserControl, IDisposable
   var dpi=VisualTreeHelper.GetDpi(Surface);
   double before=videoScale;videoScale=Math.Min(videoScale,MediaZoomGeometry.MaximumVideoScale(videoWidth,videoHeight,dpi.DpiScaleX,dpi.DpiScaleY));
   if(before!=videoScale){offsetX*=videoScale/before;offsetY*=videoScale/before;}
-  // Surface stays stretched to the viewport throughout the gesture. Moving the
-  // WPF host and native child in different layout passes caused jumping/clipping.
+  var view=MediaZoomGeometry.Visible(videoWidth,videoHeight,VideoViewport.ActualWidth,VideoViewport.ActualHeight,videoScale,offsetX,offsetY);
+  Surface.Visibility=view.Visible?Visibility.Visible:Visibility.Hidden;
+  if(!view.Visible)return;
+  Surface.Margin=new Thickness(view.Left,view.Top,0,0);Surface.Width=view.Width;Surface.Height=view.Height;
+  // Finish this host's layout synchronously, then place its full video child.
+  Surface.UpdateLayout();
   PlaceNativeVideo();
   if(ZoomResetButton.Visibility==Visibility.Visible)ZoomText.Text=$"{videoScale:0%}";
  }
@@ -215,7 +218,7 @@ public sealed partial class VideoViewer : UserControl, IDisposable
   if(disposed||plane==null||videoWidth==0||!Surface.IsArrangeValid||Surface.Visibility!=Visibility.Visible)return;
   var dpi=VisualTreeHelper.GetDpi(Surface);
   if(videoScale>MediaZoomGeometry.MaximumVideoScale(videoWidth,videoHeight,dpi.DpiScaleX,dpi.DpiScaleY)+.000001){FitVideo();return;}
-  var placement=MediaZoomGeometry.StationaryPlane(videoWidth,videoHeight,Surface.ActualWidth,Surface.ActualHeight,videoScale,offsetX,offsetY,dpi.DpiScaleX,dpi.DpiScaleY);
+  var placement=MediaZoomGeometry.NativePlane(videoWidth,videoHeight,VideoViewport.ActualWidth,VideoViewport.ActualHeight,videoScale,offsetX,offsetY,dpi.DpiScaleX,dpi.DpiScaleY);
   plane.Place(placement.X,placement.Y,placement.Width,placement.Height);
  }
  void ApplyVolume()
@@ -245,11 +248,13 @@ public sealed partial class VideoViewer : UserControl, IDisposable
   if(panning){zoomAnimating=false;panning=false;}
   // Reverse from the visible frame, not from a still-pending zoom destination.
   if(zoomAnimating&&Math.Sign(delta)!=Math.Sign(targetScale-videoScale))zoomAnimating=false;
-  if(!zoomAnimating){targetScale=videoScale;targetX=offsetX;targetY=offsetY;zoomClock.Restart();}
+  if(!zoomAnimating){targetScale=videoScale;targetX=offsetX;targetY=offsetY;scaleVelocity=xVelocity=yVelocity=0;zoomClock.Restart();}
   (targetScale,targetX,targetY)=MediaZoomGeometry.At(targetScale,targetX,targetY,point.X-VideoViewport.ActualWidth/2,point.Y-VideoViewport.ActualHeight/2,delta,MediaZoomGeometry.MaximumVideoScale(videoWidth,videoHeight,VisualTreeHelper.GetDpi(Surface).DpiScaleX,VisualTreeHelper.GetDpi(Surface).DpiScaleY));
   // A moving cursor must anchor to the displayed frame, not the old target.
   var anchored=MediaZoomGeometry.AnchorTarget(videoScale,offsetX,offsetY,targetScale,point.X-VideoViewport.ActualWidth/2,point.Y-VideoViewport.ActualHeight/2);
   targetX=anchored.X;targetY=anchored.Y;
+  xVelocity=-(point.X-VideoViewport.ActualWidth/2-offsetX)*scaleVelocity/videoScale;
+  yVelocity=-(point.Y-VideoViewport.ActualHeight/2-offsetY)*scaleVelocity/videoScale;
   manualZoom=true;zoomAnimating=true;
  }
  void ShowZoom()
@@ -304,7 +309,6 @@ public sealed partial class VideoViewer : UserControl, IDisposable
    if(frame.RenderingTime==lastRenderingTime)return;
    lastRenderingTime=frame.RenderingTime;
   }
-  if(!disposed&&IsLoaded&&IsVisible)plane?.RefreshClip();
   ProcessInput();
  }
  void ProcessInput()
@@ -323,8 +327,10 @@ public sealed partial class VideoViewer : UserControl, IDisposable
   }
   if(zoomAnimating)
   {
-   double fraction=MediaZoomGeometry.SmoothFraction(zoomClock.Elapsed.TotalSeconds);zoomClock.Restart();
-   videoScale+=(targetScale-videoScale)*fraction;offsetX+=(targetX-offsetX)*fraction;offsetY+=(targetY-offsetY)*fraction;
+   double seconds=zoomClock.Elapsed.TotalSeconds;zoomClock.Restart();
+   (videoScale,scaleVelocity)=MediaZoomGeometry.Damped(videoScale,scaleVelocity,targetScale,seconds);
+   (offsetX,xVelocity)=MediaZoomGeometry.Damped(offsetX,xVelocity,targetX,seconds);
+   (offsetY,yVelocity)=MediaZoomGeometry.Damped(offsetY,yVelocity,targetY,seconds);
    if(Math.Abs(targetScale-videoScale)<.00001&&Math.Abs(targetX-offsetX)<.05&&Math.Abs(targetY-offsetY)<.05)
    {videoScale=targetScale;offsetX=targetX;offsetY=targetY;zoomAnimating=false;}
    moved=true;
@@ -385,7 +391,7 @@ public sealed partial class VideoViewer : UserControl, IDisposable
  void QueuePreferences(){preferencesTimer.Stop();preferencesTimer.Start();}
  public void Dispose()
  {
-  if(disposed)return;disposed=true;StopWheelInput();artworkCancel.Cancel();if(artworkTask==null)artworkCancel.Dispose();else _=artworkTask.ContinueWith(_=>artworkCancel.Dispose(),TaskScheduler.Default);AudioCover.Source=null;timer.Stop();preferencesTimer.Stop();SavePosition();Surface.MediaPlayer=null;plane?.Dispose();plane=null;Surface.Dispose();
+  if(disposed)return;disposed=true;StopWheelInput();artworkCancel.Cancel();if(artworkTask==null)artworkCancel.Dispose();else _=artworkTask.ContinueWith(_=>artworkCancel.Dispose(),TaskScheduler.Default);AudioCover.Source=null;timer.Stop();preferencesTimer.Stop();SavePosition();plane?.Dispose();plane=null;Surface.Dispose();
   // Native Stop can block. Keep teardown away from the dispatcher and from the next first frame.
   _=Task.Run(async()=>
   {

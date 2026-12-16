@@ -217,11 +217,11 @@ public partial class MainWindow : Window
   DisplayImageTools.Visibility=Visibility.Collapsed;
   DisplayPrint.Visibility=media?Visibility.Collapsed:Visibility.Visible;
   foreach(var button in new[]{FooterRotateLeft,FooterRotate,FooterOriginal,FooterCenter,ZoomPicker,ZoomInButton,ZoomOutButton,SlidesButton})button.Visibility=image?Visibility.Visible:Visibility.Collapsed;
-  TopBar.Visibility=fullscreen?Visibility.Collapsed:Visibility.Visible;
+  TopBar.Visibility=Visibility.Visible;
   bool footerVisible=displaying&&!video&&(!fullscreen||image);
   BottomBar.Visibility=footerVisible?Visibility.Visible:Visibility.Collapsed;
   ViewerHost.Margin=current!=null&&FileKinds.Kind(current)=="PDFs"?new Thickness(42,0,42,0):new Thickness(0);
-  TopHeight.Height=new GridLength(fullscreen?0:displaying?24:76);
+  TopHeight.Height=new GridLength(displaying?24:76);
   BottomHeight.Height=new GridLength(footerVisible?44:0);
  }
  void ShowError(string message,string path)

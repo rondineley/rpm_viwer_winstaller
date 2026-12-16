@@ -4,8 +4,8 @@ Unicode true
 !include "LogicLib.nsh"
 !include "associations.nsh"
 !include "thumbnails.nsh"
-Name "RPM Viewer 0.10.14"
-OutFile "../dist/RPMViewer-0.10.14-Setup-x64.exe"
+Name "RPM Viewer 0.10.15"
+OutFile "../dist/RPMViewer-0.10.15-Setup-x64.exe"
 InstallDir "$LOCALAPPDATA\Programs\RPMViewer"
 RequestExecutionLevel user
 SetCompressor zlib
@@ -81,7 +81,7 @@ Section "RPM Viewer" SEC01
  CreateShortcut "$DESKTOP\RPM Viewer.lnk" "$INSTDIR\RPMViewer.exe" "" "$INSTDIR\rpm.ico"
  WriteUninstaller "$INSTDIR\Uninstall.exe"
  WriteRegStr HKCU "Software\Microsoft\Windows\CurrentVersion\Uninstall\RPMViewer" "DisplayName" "RPM Viewer"
- WriteRegStr HKCU "Software\Microsoft\Windows\CurrentVersion\Uninstall\RPMViewer" "DisplayVersion" "0.10.14"
+ WriteRegStr HKCU "Software\Microsoft\Windows\CurrentVersion\Uninstall\RPMViewer" "DisplayVersion" "0.10.15"
  WriteRegStr HKCU "Software\Microsoft\Windows\CurrentVersion\Uninstall\RPMViewer" "UninstallString" '"$INSTDIR\Uninstall.exe"'
  WriteRegStr HKCU "Software\Microsoft\Windows\CurrentVersion\Uninstall\RPMViewer" "DisplayIcon" "$INSTDIR\rpm.ico"
  WriteRegDWORD HKCU "Software\Microsoft\Windows\CurrentVersion\Uninstall\RPMViewer" "NoModify" 1

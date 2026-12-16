@@ -63,6 +63,25 @@ try
    Check(Math.Abs((anchor.Item1-px)/scale-(anchor.Item1-x)/fromScale)<1e-7&&Math.Abs((anchor.Item2-py)/scale-(anchor.Item2-y)/fromScale)<1e-7,"Mover cursor durante zoom preserva nova âncora em cada quadro");
   }
  }
+ // The new damped zoom accelerates from rest and preserves the cursor anchor.
+ var zoomFirst=MediaZoomGeometry.Damped(1,0,1.1,1d/120);
+ var zoomSecond=MediaZoomGeometry.Damped(zoomFirst.Value,zoomFirst.Velocity,1.1,1d/120);
+ Check(zoomFirst.Value>1&&zoomSecond.Value-zoomFirst.Value>zoomFirst.Value-1,"Zoom acelera gradualmente a partir do repouso");
+ foreach(int fps in new[]{30,60,120,144})
+ {
+  double z=.8,zv=0,x=45,xv=0,y=-17,yv=0;
+  var destination=MediaZoomGeometry.AnchorTarget(z,x,y,1.7,210,-170);
+  for(int i=0;i<fps;i++)
+  {
+   (z,zv)=MediaZoomGeometry.Damped(z,zv,1.7,1d/fps);
+   (x,xv)=MediaZoomGeometry.Damped(x,xv,destination.X,1d/fps);
+   (y,yv)=MediaZoomGeometry.Damped(y,yv,destination.Y,1d/fps);
+   Check(z>=.8&&z<=1.7,"Zoom amortecido sem ultrapassar destino");
+   Check(Math.Abs((210-x)/z-(210-45)/.8)<1e-7&&Math.Abs((-170-y)/z-(-170+17)/.8)<1e-7,"Âncora estável no zoom amortecido");
+  }
+  Check(Math.Abs(z-1.7)<1e-9&&Math.Abs(zv)<1e-7,"Zoom amortecido converge em diferentes frequências");
+ }
+ var noTime=MediaZoomGeometry.Damped(1,.25,2,0);Check(noTime==(1d,.25),"Quadro sem tempo não muda valor/velocidade");
  // A sequence of frames must converge without overshoot and preserve the anchor.
  double animated=1,ax=0,ay=0;
  var goal=MediaZoomGeometry.At(1,0,0,200,-100,480);

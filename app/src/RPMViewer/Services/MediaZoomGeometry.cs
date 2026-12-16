@@ -2,6 +2,14 @@ namespace RPMViewer.Services;
 /// <summary>Image-style zoom in DIP/source-pixel units; independent of WPF and native output.</summary>
 public static class MediaZoomGeometry
 {
+ // Exact critically damped response. Starts without a velocity jump, retains
+ // velocity between wheel events and decelerates toward the destination.
+ public static (double Value,double Velocity) Damped(double value,double velocity,double target,double seconds)
+ {
+  double t=Math.Clamp(seconds,0,.1),frequency=28,error=value-target;
+  double c=velocity+frequency*error,e=Math.Exp(-frequency*t);
+  return (target+(error+c*t)*e,(velocity-frequency*c*t)*e);
+ }
  // Time-based easing: the same response at 30, 60 or 144 frames per second.
  public static double SmoothFraction(double seconds)=>1-Math.Exp(-Math.Clamp(seconds,0,.1)/.095);
  public static (double X,double Y) AnchorTarget(double currentScale,double x,double y,double targetScale,double anchorX,double anchorY)=>

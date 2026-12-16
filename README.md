@@ -8,13 +8,15 @@ O RPM Viewer é um visualizador local para Windows 10 e 11 (64 bits). A interfac
 
 **[Baixar RPM Viewer 0.10.9 para Windows x64](https://github.com/rondineley/rpm_viwer_winstaller/releases/download/v0.10.9/RPMViewer-0.10.9-Setup-x64.exe)** · [Notas da versão e código-fonte](https://github.com/rondineley/rpm_viwer_winstaller/releases/tag/v0.10.9)
 
-## Atualização 0.10.14
+## Atualização 0.10.15
 
-[**Baixar atualizador 0.10.14 x64**](https://github.com/rondineley/rpm_viwer_winstaller/raw/refs/heads/main/updates/v0.10.14/RPMViewer-0.10.14-Atualizar-x64.exe) · [Código atual](app/) · [Histórico](CHANGELOG.md) · [Notas](app/docs/ATUALIZACAO-0.10.14.md) · [Testes e limitações](app/docs/TESTES-0.10.14.md)
+[**Baixar atualizador 0.10.15 x64**](https://github.com/rondineley/rpm_viwer_winstaller/raw/refs/heads/main/updates/v0.10.15/RPMViewer-0.10.15-Atualizar-x64.exe) · [Código atual](app/) · [Histórico](CHANGELOG.md) · [Notas](app/docs/ATUALIZACAO-0.10.15.md) · [Testes e limitações](app/docs/TESTES-0.10.15.md)
 
-O atualizador requer uma instalação completa 0.10.0 a 0.10.13. Para instalar do zero, use o Setup 0.10.9 abaixo e depois o atualizador 0.10.14. Feche o programa antes de atualizar. A revisão 0.10.14 tem interface de mídia inspirada nas referências do Telegram Desktop; compilação concluída, validação visual no Windows pendente.
+O atualizador requer uma instalação completa 0.10.0 a 0.10.14. Para instalar do zero, use o Setup 0.10.9 abaixo e depois o atualizador 0.10.15. Feche o programa antes de atualizar.
 
-Cada atualização deve incluir documentação, código e pacote disponível no GitHub conforme [AGENTS.md](AGENTS.md). O arquivo desta revisão foi publicado em `updates/v0.10.14/`; não se trata de uma nova GitHub Release.
+Nesta revisão, a superfície nativa ocupa apenas a área visível do vídeo; o zoom usa resposta amortecida para acelerar e desacelerar gradualmente. Os botões minimizar, maximizar/restaurar e fechar permanecem visíveis inclusive em F11. A versão anterior ainda mostrou laterais brancas no computador do usuário; a nova abordagem passou na compilação e em 8160 verificações automatizadas, mas a validação gráfica no Windows continua pendente.
+
+Cada atualização inclui documentação, código e pacote disponível no GitHub conforme [AGENTS.md](AGENTS.md). O atualizador está em `updates/v0.10.15/`; não foi criada uma nova GitHub Release. [Atualizações anteriores](updates/).
 
 ## Prévias da interface
 
