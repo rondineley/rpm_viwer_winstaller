@@ -5,7 +5,7 @@
     <UseWPF>true</UseWPF><EnableWindowsTargeting>true</EnableWindowsTargeting>
     <Nullable>enable</Nullable><ImplicitUsings>enable</ImplicitUsings>
     <RuntimeIdentifier>win-x64</RuntimeIdentifier><PlatformTarget>x64</PlatformTarget>
-    <ApplicationIcon>../../assets/rpm.ico</ApplicationIcon><Version>0.10.18</Version>
+    <ApplicationIcon>../../assets/rpm.ico</ApplicationIcon><Version>0.10.19</Version>
 
     <StartupObject>RPMViewer.Program</StartupObject>
     <AssemblyName>RPMViewer</AssemblyName><Company>RPM</Company><Product>RPM Viewer</Product>

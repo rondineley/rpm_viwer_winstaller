@@ -82,7 +82,7 @@ public sealed class ImageViewer : UserControl, IDisposable
  void Fit(bool fill)
  {
   mode=fill?"fill":"fit";if(surface.Image is not {} image||surface.ActualWidth<=0||surface.ActualHeight<=0)return;
-  surface.Zoom=ImageGeometry.FitScale(image.Width,image.Height,surface.ActualWidth,surface.ActualHeight,(int)surface.Angle,fill);surface.X=surface.Y=0;Draw();
+  surface.Zoom=ImageGeometry.FitScale(image.Width,image.Height,surface.ActualWidth,surface.ActualHeight,(int)surface.Angle,fill);surface.X=0;surface.Y=fill?0:ImageGeometry.TopOffset(ImageGeometry.RotatedSize(image.Width,image.Height,(int)surface.Angle).Height,surface.Zoom,surface.ActualHeight);Draw();
  }
  async Task EnsureDetailAsync(bool force=false)
  {

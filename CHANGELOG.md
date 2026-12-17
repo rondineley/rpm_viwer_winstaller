@@ -4,6 +4,7 @@ As versões abaixo foram preparadas neste atendimento. A aparência e a instala�
 
 | Versão | Alterações | Validação registrada |
 | --- | --- | --- |
+| 0.10.19 | Remove faixa superior de mídia, alinha conteúdo ao topo e move cabeçalho para camada transparente pertencente à janela | Compilação, 9552 verificações do núcleo e 24 do script; visual/instalação Windows pendentes |
 | 0.10.18 | Fecha possíveis frestas de um pixel entre host e plano nativo em zoom/DPI fracionário, sem recorte da fonte | Compilação e 9456 verificações; visual Windows pendente |
 | 0.10.17 | Corrige atenuação interna do equalizador ignorada no ganho anterior; dispensa filtro em níveis inteiros até 100% e exibe percentual | Compilação e 9165 verificações com modelo corrigido; audição Windows pendente |
 | 0.10.16 | Volume de vídeos/músicas 0–200%, amplificação real, níveis rápidos e preferência salva | Compilação e 9164 verificações automatizadas; áudio/instalação Windows pendentes |

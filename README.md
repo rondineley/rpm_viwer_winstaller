@@ -8,15 +8,15 @@ O RPM Viewer é um visualizador local para Windows 10 e 11 (64 bits). A interfac
 
 **[Baixar RPM Viewer 0.10.9 para Windows x64](https://github.com/rondineley/rpm_viwer_winstaller/releases/download/v0.10.9/RPMViewer-0.10.9-Setup-x64.exe)** · [Notas da versão e código-fonte](https://github.com/rondineley/rpm_viwer_winstaller/releases/tag/v0.10.9)
 
-## Atualização 0.10.18 — linha clara na borda dos vídeos
+## Atualização 0.10.19 — sem espaço superior na mídia
 
-[**Baixar atualizador 0.10.18 x64**](https://github.com/rondineley/rpm_viwer_winstaller/raw/refs/heads/main/updates/v0.10.18/RPMViewer-0.10.18-Atualizar-x64.exe) · [Código atual](app/) · [Histórico](CHANGELOG.md) · [Notas](app/docs/ATUALIZACAO-0.10.18.md) · [Testes](app/docs/TESTES-0.10.18.md)
+[**Baixar atualizador 0.10.19 x64**](https://github.com/rondineley/rpm_viwer_winstaller/raw/refs/heads/main/updates/v0.10.19/RPMViewer-0.10.19-Atualizar-x64.exe) · [Código atual](app/) · [Histórico](CHANGELOG.md) · [Notas](app/docs/ATUALIZACAO-0.10.19.md) · [Testes](app/docs/TESTES-0.10.19.md)
 
-O plano nativo agora cobre o tamanho real do host, para tratar frestas de um pixel causadas por arredondamentos separados em zoom/DPI fracionário. Não adiciona moldura, não recorta a fonte e não remove linhas já gravadas no arquivo. Mantém o áudio corrigido, o zoom e os botões de janela.
+Removida a faixa reservada acima de fotos e vídeos. O ajuste inicial alinha o conteúdo ao topo sem esticar nem recortar; os controles do cabeçalho flutuam sobre a mídia em uma janela transparente pertencente à principal. Mantém minimizar, maximizar/restaurar e fechar acessíveis, inclusive em F11, e o fundo lateral desfocado quando habilitado/suportado.
 
-Exige instalação completa 0.10.0 a 0.10.17. Para instalar do zero, use o Setup 0.10.9 abaixo e depois este atualizador. Feche o programa antes de atualizar.
+Exige instalação completa 0.10.0 a 0.10.18. Para instalar do zero, use o Setup 0.10.9 abaixo e depois este atualizador. Feche o programa antes de atualizar.
 
-Compilação e 9456 verificações automatizadas passaram. A captura do usuário não comprova a origem de todas as linhas; validação visual com o mesmo vídeo no Windows permanece pendente. Pacote em `updates/v0.10.18/`, sem nova GitHub Release. [Versões anteriores](updates/). Publicação conforme [AGENTS.md](AGENTS.md).
+Compilação Release, 9552 verificações do núcleo e 24 verificações do script de imagens passaram. A aparência, o foco/ordem das janelas e a instalação precisam de validação no Windows. Prévia gerada por IA é apenas ilustrativa, não captura do programa. Pacote em `updates/v0.10.19/`, sem nova GitHub Release. [Versões anteriores](updates/). Publicação conforme [AGENTS.md](AGENTS.md).
 
 ## Prévias da interface
 

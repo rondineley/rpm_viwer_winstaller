@@ -61,7 +61,7 @@ internal sealed class VideoWheelInput : IDisposable
     {
      var underMouse=WindowFromPoint(input.Point);
      bool Inside(Region r)=>PlaybackControls.WheelInside(input.Point.X,input.Point.Y,r.Left,r.Top,r.Right,r.Bottom);
-     if(Inside(target)&&(target.Exclude==null||!Inside(target.Exclude))&&(underMouse==target.Owner||GetAncestor(underMouse,3)==target.Owner))
+     if(Inside(target)&&(target.Exclude==null||!Inside(target.Exclude))&&(underMouse==target.Owner||GetAncestor(underMouse,2)==target.Owner))
      {
       if(message==0x020A){int delta=PlaybackControls.WheelDelta(input.Data);if(delta!=0){Send(0,delta);return 1;}}
       if(message==0x0201&&target.CanDrag){dragOwner=target.Owner;Send(1);return 1;}

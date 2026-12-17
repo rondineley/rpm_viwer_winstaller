@@ -203,6 +203,7 @@ public sealed partial class VideoViewer : UserControl, IDisposable
   var dpi=VisualTreeHelper.GetDpi(Surface);
   double before=videoScale;videoScale=Math.Min(videoScale,MediaZoomGeometry.MaximumVideoScale(videoWidth,videoHeight,dpi.DpiScaleX,dpi.DpiScaleY));
   if(before!=videoScale){offsetX*=videoScale/before;offsetY*=videoScale/before;}
+  if(!manualZoom){offsetX=0;offsetY=ImageGeometry.TopOffset(videoHeight,videoScale,VideoViewport.ActualHeight);}
   var view=MediaZoomGeometry.Visible(videoWidth,videoHeight,VideoViewport.ActualWidth,VideoViewport.ActualHeight,videoScale,offsetX,offsetY);
   Surface.Visibility=view.Visible?Visibility.Visible:Visibility.Hidden;
   if(!view.Visible)return;

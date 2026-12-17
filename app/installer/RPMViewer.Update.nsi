@@ -6,15 +6,15 @@ Unicode true
 ${StrStr}
 !include "associations.nsh"
 !include "thumbnails.nsh"
-Name "RPM Viewer 0.10.18 · Atualização"
-OutFile "../dist/RPMViewer-0.10.18-Atualizar-x64.exe"
+Name "RPM Viewer 0.10.19 · Atualização"
+OutFile "../dist/RPMViewer-0.10.19-Atualizar-x64.exe"
 InstallDir "$LOCALAPPDATA\Programs\RPMViewer"
 RequestExecutionLevel user
 SetCompressor zlib
 Icon "../assets/rpm.ico"
 UninstallIcon "../assets/rpm.ico"
 !define MUI_ABORTWARNING
-!define MUI_WELCOMEPAGE_TEXT "Esta atualização exige RPM Viewer 0.10.0, 0.10.1, 0.10.2, 0.10.3, 0.10.4, 0.10.5, 0.10.6, 0.10.7, 0.10.8, 0.10.9, 0.10.10, 0.10.11, 0.10.12, 0.10.13, 0.10.14, 0.10.15, 0.10.16 ou 0.10.17 já instalado. Interface de imagens e vídeos inspirada nas referências do Telegram Desktop. Feche o RPM Viewer antes de continuar. Se instalou em outra pasta, selecione a pasta existente. Não baixa dependências e não modifica seus documentos ou preferências."
+!define MUI_WELCOMEPAGE_TEXT "Esta atualização exige RPM Viewer 0.10.0, 0.10.1, 0.10.2, 0.10.3, 0.10.4, 0.10.5, 0.10.6, 0.10.7, 0.10.8, 0.10.9, 0.10.10, 0.10.11, 0.10.12, 0.10.13, 0.10.14, 0.10.15, 0.10.16, 0.10.17 ou 0.10.18 já instalado. Interface de imagens e vídeos inspirada nas referências do Telegram Desktop. Feche o RPM Viewer antes de continuar. Se instalou em outra pasta, selecione a pasta existente. Não baixa dependências e não modifica seus documentos ou preferências."
 !define MUI_FINISHPAGE_RUN "$INSTDIR\RPMViewer.exe"
 !define MUI_FINISHPAGE_RUN_TEXT "Abrir RPM Viewer"
 !insertmacro MUI_PAGE_WELCOME
@@ -81,6 +81,8 @@ Function VerifyBase
  ${StrStr} $R2 $R1 "RPMViewer/0.10.16"
  StrCmp $R2 "" 0 base_ok
  ${StrStr} $R2 $R1 "RPMViewer/0.10.17"
+ StrCmp $R2 "" 0 base_ok
+ ${StrStr} $R2 $R1 "RPMViewer/0.10.18"
  StrCmp $R2 "" base_read base_ok
  base_ok:
  FileClose $R0
@@ -88,7 +90,7 @@ Function VerifyBase
  base_end:
  FileClose $R0
  base_missing:
- MessageBox MB_ICONEXCLAMATION "Não foi localizada uma instalação completa do RPM Viewer 0.10.0/0.10.1/0.10.2/0.10.3/0.10.4/0.10.5/0.10.6/0.10.7/0.10.8/0.10.9/0.10.10/0.10.11/0.10.12/0.10.13/0.10.14/0.10.15/0.10.16/0.10.17 nesta pasta. Selecione a pasta em que instalou o aplicativo ou use o instalador completo. Nenhum arquivo foi atualizado."
+ MessageBox MB_ICONEXCLAMATION "Não foi localizada uma instalação completa do RPM Viewer 0.10.0/0.10.1/0.10.2/0.10.3/0.10.4/0.10.5/0.10.6/0.10.7/0.10.8/0.10.9/0.10.10/0.10.11/0.10.12/0.10.13/0.10.14/0.10.15/0.10.16/0.10.17/0.10.18 nesta pasta. Selecione a pasta em que instalou o aplicativo ou use o instalador completo. Nenhum arquivo foi atualizado."
  Abort
 FunctionEnd
 Section "RPM Viewer" SEC01
@@ -115,7 +117,7 @@ Section "RPM Viewer" SEC01
  CreateShortcut "$DESKTOP\RPM Viewer.lnk" "$INSTDIR\RPMViewer.exe" "" "$INSTDIR\rpm.ico"
  WriteUninstaller "$INSTDIR\Uninstall.exe"
  WriteRegStr HKCU "Software\Microsoft\Windows\CurrentVersion\Uninstall\RPMViewer" "DisplayName" "RPM Viewer"
- WriteRegStr HKCU "Software\Microsoft\Windows\CurrentVersion\Uninstall\RPMViewer" "DisplayVersion" "0.10.18"
+ WriteRegStr HKCU "Software\Microsoft\Windows\CurrentVersion\Uninstall\RPMViewer" "DisplayVersion" "0.10.19"
  WriteRegStr HKCU "Software\Microsoft\Windows\CurrentVersion\Uninstall\RPMViewer" "UninstallString" '"$INSTDIR\Uninstall.exe"'
  WriteRegStr HKCU "Software\Microsoft\Windows\CurrentVersion\Uninstall\RPMViewer" "DisplayIcon" "$INSTDIR\rpm.ico"
  WriteRegDWORD HKCU "Software\Microsoft\Windows\CurrentVersion\Uninstall\RPMViewer" "NoModify" 1

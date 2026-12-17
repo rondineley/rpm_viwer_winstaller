@@ -106,6 +106,14 @@ try
    Check(covered.X<=0&&covered.Y<=0&&covered.X+covered.Width>=hw&&covered.Y+covered.Height>=hh,"Plano cobre os quatro lados do host em DPI/zoom fracionário");
   }
  }
+ foreach(var dimensions in new[]{(720d,1280d),(1920d,1080d),(1000d,1000d),(3000d,500d)})foreach(var viewport in new[]{(640d,480d),(1280d,720d),(1920d,1080d)})foreach(int angle in new[]{0,90,180,270})
+ {
+  var rotated=ImageGeometry.RotatedSize(dimensions.Item1,dimensions.Item2,angle);
+  double scale=ImageGeometry.FitScale(dimensions.Item1,dimensions.Item2,viewport.Item1,viewport.Item2,angle);
+  double y=ImageGeometry.TopOffset(rotated.Height,scale,viewport.Item2);
+  Check(Math.Abs(viewport.Item2/2+y-rotated.Height*scale/2)<1e-9,"Ajuste inicial sem espaço superior em proporções e rotações diferentes");
+  Check(rotated.Height*scale<=viewport.Item2+.000001&&rotated.Width*scale<=viewport.Item1+.000001,"Alinhar ao topo preserva todo o conteúdo e proporção");
+ }
  // A sequence of frames must converge without overshoot and preserve the anchor.
  double animated=1,ax=0,ay=0;
  var goal=MediaZoomGeometry.At(1,0,0,200,-100,480);
