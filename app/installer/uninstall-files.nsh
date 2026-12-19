@@ -1,3 +1,5 @@
+Delete "$INSTDIR\docs\ATUALIZACAO-0.10.22.md"
+Delete "$INSTDIR\docs\TESTES-0.10.22.md"
 Delete "$INSTDIR\docs\ATUALIZACAO-0.10.21.md"
 Delete "$INSTDIR\docs\TESTES-0.10.21.md"
 Delete "$INSTDIR\docs\ATUALIZACAO-0.10.20.md"

@@ -40,7 +40,7 @@ $entries | Set-Content installer/uninstall-files.nsh -Encoding UTF8
 New-Item -ItemType Directory -Force dist | Out-Null
 & $nsis installer/RPMViewer.nsi
 if ($LASTEXITCODE) { throw 'Falha ao criar instalador' }
-Write-Host 'Instalador unico gerado em dist/RPMViewer-0.10.21-Setup-x64.exe.'
+Write-Host 'Instalador unico gerado em dist/RPMViewer-0.10.22-Setup-x64.exe.'
 
 & $nsis installer/RPMViewer.Update.nsi
 if ($LASTEXITCODE) { throw 'Falha ao gerar atualizacao pequena' }

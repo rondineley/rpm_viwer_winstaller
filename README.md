@@ -8,15 +8,15 @@ O RPM Viewer é um visualizador local para Windows 10 e 11 (64 bits). A interfac
 
 **[Baixar RPM Viewer 0.10.9 para Windows x64](https://github.com/rondineley/rpm_viwer_winstaller/releases/download/v0.10.9/RPMViewer-0.10.9-Setup-x64.exe)** · [Notas da versão e código-fonte](https://github.com/rondineley/rpm_viwer_winstaller/releases/tag/v0.10.9)
 
-## Atualização 0.10.21 — botões arredondados
+## Atualização 0.10.22 — arraste e zoom de vídeos
 
-[**Baixar atualizador 0.10.21 x64**](https://github.com/rondineley/rpm_viwer_winstaller/raw/refs/heads/main/updates/v0.10.21/RPMViewer-0.10.21-Atualizar-x64.exe) · [Código](app/) · [Histórico](CHANGELOG.md) · [Notas](app/docs/ATUALIZACAO-0.10.21.md) · [Testes](app/docs/TESTES-0.10.21.md)
+[**Baixar atualizador 0.10.22 x64**](https://github.com/rondineley/rpm_viwer_winstaller/raw/refs/heads/main/updates/v0.10.22/RPMViewer-0.10.22-Atualizar-x64.exe) · [Código](app/) · [Histórico](CHANGELOG.md) · [Notas](app/docs/ATUALIZACAO-0.10.22.md) · [Testes](app/docs/TESTES-0.10.22.md)
 
-Minimizar, maximizar e fechar têm cantos e traços arredondados. A área inteira continua clicável. O cabeçalho flutuante recebe o primeiro clique sem tomar o foco da mídia, e os controles não disputam a região de redimensionamento da moldura. Confirmações de salvar/cancelar são preservadas.
+Restaura o arraste do vídeo por eventos de pressionar/mover/soltar. O zoom tem uma única escala animada e mantém o ponto sob o cursor estável em cada quadro. A inversão da roda responde a partir do enquadramento exibido, e arrastar interrompe a animação. Botões arredondados e Centralizar/Ctrl+0 preservados.
 
-Exige base completa 0.10.0 a 0.10.20. Para instalação nova, use o Setup 0.10.9 acima e depois este atualizador. Feche o programa antes de atualizar.
+Exige base completa 0.10.0 a 0.10.21. Para instalação nova, use o Setup 0.10.9 acima e depois este atualizador. Feche o programa antes de atualizar.
 
-Compilação e 9559 verificações de regressão passaram. O comportamento de clique/foco e a aparência no Windows ainda precisam de teste físico. Pacote em `updates/v0.10.21/`, sem nova GitHub Release. [Versões anteriores](updates/). Processo em [AGENTS.md](AGENTS.md).
+Compilação e 10055 verificações automatizadas passaram. Arraste, suavidade real e instalação no Windows pendentes. Pacote em `updates/v0.10.22/`, sem nova GitHub Release. [Versões anteriores](updates/). Processo em [AGENTS.md](AGENTS.md).
 
 ## Prévias da interface
 

@@ -55,7 +55,7 @@ internal sealed class VideoWheelInput : IDisposable
     var root=GetAncestor(underMouse,2);
     if(drag.Owner!=0)
     {
-     var decision=drag.Route((uint)message,target!=null&&Owns(drag.Owner),underMouse==drag.Owner||root==drag.Owner,message!=0x0200||(GetAsyncKeyState(1)&0x8000)!=0);
+     var decision=drag.Route((uint)message,target!=null&&Owns(drag.Owner),underMouse==drag.Owner||root==drag.Owner);
      if(decision.Kind==VideoDragState.Action.Cancel)Send(4);
      else if(decision.Kind==VideoDragState.Action.End)Send(3);
      else if(decision.Kind==VideoDragState.Action.Move)Send(2);
@@ -90,7 +90,6 @@ internal sealed class VideoWheelInput : IDisposable
  [DllImport("user32.dll")] static extern nint CallNextHookEx(nint hook,int code,nint message,nint data);
  [DllImport("user32.dll")] [return:MarshalAs(UnmanagedType.Bool)] static extern bool UnhookWindowsHookEx(nint hook);
  [DllImport("user32.dll")] static extern nint GetForegroundWindow();
- [DllImport("user32.dll")] static extern short GetAsyncKeyState(int key);
  [DllImport("user32.dll")] static extern nint WindowFromPoint(Point point);
  [DllImport("user32.dll")] static extern nint GetAncestor(nint window,uint flags);
  [DllImport("user32.dll")] [return:MarshalAs(UnmanagedType.Bool)] static extern bool IsWindowEnabled(nint window);

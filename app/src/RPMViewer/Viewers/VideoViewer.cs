@@ -26,7 +26,8 @@ public sealed partial class VideoViewer : UserControl, IDisposable
  readonly object inputGate=new();readonly List<VideoWheelInput.Input> pendingInput=new();
  bool renderingAttached;TimeSpan lastRenderingTime=TimeSpan.MinValue;
  VideoWheelInput? wheelInput;NativeVideoPlane? plane;bool warnedDimensions;
- double targetScale=1,targetX,targetY,scaleVelocity,xVelocity,yVelocity;bool zoomAnimating;
+ readonly VideoZoomMotion zoom=new();
+ bool zoomAnimating=>zoom.Active;
  readonly System.Diagnostics.Stopwatch zoomClock=new();
  Window? hostWindow;
  static readonly Geometry PlayShape=Geometry.Parse("M5 3L13 8L5 13Z"),PauseShape=Geometry.Parse("M5 3V13 M11 3V13"),MutedShape=Geometry.Parse("M2 6H5L9 2V14L5 10H2Z M12 6L16 10 M16 6L12 10"),SoundShape=Geometry.Parse("M2 6H5L9 2V14L5 10H2Z M12 5Q16 8 12 11");
@@ -45,7 +46,7 @@ public sealed partial class VideoViewer : UserControl, IDisposable
   SeekSlider.AddHandler(Thumb.DragCompletedEvent,new DragCompletedEventHandler((_,_)=>{moving=false;ApplySeek();}));
   SeekSlider.ValueChanged+=(_,_)=>{if(!updating&&!moving)ApplySeek();};
   VolumeSlider.ValueChanged+=(_,_)=>{if(disposed)return;store.Settings.VideoVolumePercent=PlaybackControls.Volume(VolumeSlider.Value);store.Settings.VideoVolume=Math.Sqrt(Math.Min(VolumeSlider.Value,100)/100)*100;ApplyVolume();UpdateVolumeLabel();QueuePreferences();};
-  VideoViewport.SizeChanged+=(_,_)=>{zoomAnimating=false;FitVideo();};
+  VideoViewport.SizeChanged+=(_,_)=>{zoom.Stop();FitVideo();};
   Loaded+=Load;Loaded+=(_,_)=>StartWheelInput();timer.Tick+=Tick;
   VideoViewport.LayoutUpdated+=UpdateWheelRegion;
   Surface.LayoutUpdated+=(_,_)=>PlaceNativeVideo();
@@ -255,26 +256,20 @@ public sealed partial class VideoViewer : UserControl, IDisposable
  {
   if(disposed||audioOnly||videoWidth==0)return;
   var point=anchor??new Point(VideoViewport.ActualWidth/2,VideoViewport.ActualHeight/2);
-  if(panning){zoomAnimating=false;panning=false;}
-  // Reverse from the visible frame, not from a still-pending zoom destination.
-  if(zoomAnimating&&Math.Sign(delta)!=Math.Sign(targetScale-videoScale))zoomAnimating=false;
-  if(!zoomAnimating){targetScale=videoScale;targetX=offsetX;targetY=offsetY;scaleVelocity=xVelocity=yVelocity=0;zoomClock.Restart();}
-  (targetScale,targetX,targetY)=MediaZoomGeometry.At(targetScale,targetX,targetY,point.X-VideoViewport.ActualWidth/2,point.Y-VideoViewport.ActualHeight/2,delta,MediaZoomGeometry.MaximumVideoScale(videoWidth,videoHeight,VisualTreeHelper.GetDpi(Surface).DpiScaleX,VisualTreeHelper.GetDpi(Surface).DpiScaleY));
-  // A moving cursor must anchor to the displayed frame, not the old target.
-  var anchored=MediaZoomGeometry.AnchorTarget(videoScale,offsetX,offsetY,targetScale,point.X-VideoViewport.ActualWidth/2,point.Y-VideoViewport.ActualHeight/2);
-  targetX=anchored.X;targetY=anchored.Y;
-  xVelocity=-(point.X-VideoViewport.ActualWidth/2-offsetX)*scaleVelocity/videoScale;
-  yVelocity=-(point.Y-VideoViewport.ActualHeight/2-offsetY)*scaleVelocity/videoScale;
-  manualZoom=true;zoomAnimating=true;
+  if(panning){zoom.Stop();panning=false;}
+  if(!zoom.Active)zoomClock.Restart();
+  var dpi=VisualTreeHelper.GetDpi(Surface);
+  zoom.Wheel(videoScale,offsetX,offsetY,delta,point.X-VideoViewport.ActualWidth/2,point.Y-VideoViewport.ActualHeight/2,MediaZoomGeometry.MaximumVideoScale(videoWidth,videoHeight,dpi.DpiScaleX,dpi.DpiScaleY));
+  manualZoom=true;
  }
  void ShowZoom()
  {
   ZoomText.Text=$"{videoScale:0%}";ZoomResetButton.Visibility=Visibility.Visible;
   MoreButton.ToolTip=$"Zoom: {videoScale:0%} · roda para ampliar · arraste para mover · Ctrl+0 para ajustar";
  }
- public void ResetZoom(){zoomAnimating=false;manualZoom=false;offsetX=offsetY=0;panning=false;FitVideo();ShowZoom();}
- void OriginalVideo(){zoomAnimating=false;manualZoom=true;videoScale=1;offsetX=offsetY=0;FitVideo();ShowZoom();}
- void FillVideo(){zoomAnimating=false;manualZoom=true;videoScale=ImageGeometry.FitScale(videoWidth,videoHeight,VideoViewport.ActualWidth,VideoViewport.ActualHeight,0,true);offsetX=offsetY=0;FitVideo();ShowZoom();}
+ public void ResetZoom(){zoom.Stop();manualZoom=false;offsetX=offsetY=0;panning=false;FitVideo();ShowZoom();}
+ void OriginalVideo(){zoom.Stop();manualZoom=true;videoScale=1;offsetX=offsetY=0;FitVideo();ShowZoom();}
+ void FillVideo(){zoom.Stop();manualZoom=true;videoScale=ImageGeometry.FitScale(videoWidth,videoHeight,VideoViewport.ActualWidth,VideoViewport.ActualHeight,0,true);offsetX=offsetY=0;FitVideo();ShowZoom();}
  void ResetZoomClick(object sender,RoutedEventArgs e){ResetZoom();hostWindow?.Activate();hostWindow?.Focus();}
  void VideoOverlayKey(object sender,KeyEventArgs e)
  {
@@ -331,18 +326,14 @@ public sealed partial class VideoViewer : UserControl, IDisposable
    if(input.Kind==4){panning=false;continue;}
    var point=VideoViewport.PointFromScreen(new Point(input.X,input.Y));
    if(input.Kind==0)ChangeZoom(input.Delta,point);
-   else if(input.Kind==1){zoomAnimating=false;manualZoom=true;panning=true;panOrigin=point;panX=offsetX;panY=offsetY;}
+   else if(input.Kind==1){zoom.Stop();manualZoom=true;panning=true;panOrigin=point;panX=offsetX;panY=offsetY;}
    else if(input.Kind==2&&panning){offsetX=panX+point.X-panOrigin.X;offsetY=panY+point.Y-panOrigin.Y;moved=true;}
    else if(input.Kind==3){if(panning){offsetX=panX+point.X-panOrigin.X;offsetY=panY+point.Y-panOrigin.Y;moved=true;}panning=false;}
   }
   if(zoomAnimating)
   {
    double seconds=zoomClock.Elapsed.TotalSeconds;zoomClock.Restart();
-   (videoScale,scaleVelocity)=MediaZoomGeometry.Damped(videoScale,scaleVelocity,targetScale,seconds);
-   (offsetX,xVelocity)=MediaZoomGeometry.Damped(offsetX,xVelocity,targetX,seconds);
-   (offsetY,yVelocity)=MediaZoomGeometry.Damped(offsetY,yVelocity,targetY,seconds);
-   if(Math.Abs(targetScale-videoScale)<.00001&&Math.Abs(targetX-offsetX)<.05&&Math.Abs(targetY-offsetY)<.05)
-   {videoScale=targetScale;offsetX=targetX;offsetY=targetY;zoomAnimating=false;}
+   (videoScale,offsetX,offsetY)=zoom.Step(seconds);
    moved=true;
   }
   VideoViewport.Cursor=VideoOverlay.Cursor=panning?Cursors.SizeAll:Cursors.Arrow;
@@ -352,7 +343,7 @@ public sealed partial class VideoViewer : UserControl, IDisposable
  {
   wheelInput?.Dispose();wheelInput=null;
   if(renderingAttached){CompositionTarget.Rendering-=RenderInput;renderingAttached=false;}
-  panning=false;zoomAnimating=false;VideoViewport.Cursor=VideoOverlay.Cursor=Cursors.Arrow;
+  panning=false;zoom.Stop();VideoViewport.Cursor=VideoOverlay.Cursor=Cursors.Arrow;
   lock(inputGate)pendingInput.Clear();
   if(hostWindow!=null){hostWindow.LocationChanged-=UpdateWheelRegion;hostWindow.StateChanged-=UpdateWheelRegion;hostWindow=null;}
  }
