@@ -245,6 +245,7 @@ public partial class MainWindow : Window
    {
     TopBar.Children.Remove(DisplayHeader);
     mediaChrome=new Window{Owner=this,Content=DisplayHeader,WindowStyle=WindowStyle.None,ResizeMode=ResizeMode.NoResize,AllowsTransparency=true,Background=Brushes.Transparent,ShowInTaskbar=false,ShowActivated=false,Topmost=false,Height=24,Width=Math.Max(1,WindowFrame.ActualWidth),Title="RPM Viewer · Controles"};
+    mediaChrome.SourceInitialized+=(sender,_)=>MediaCaptionInput.Attach((Window)sender!);
     mediaChrome.PreviewKeyDown+=(sender,e)=>
     {
      if(e.Key==Key.System&&e.SystemKey==Key.F4){e.Handled=true;RequestClose();}

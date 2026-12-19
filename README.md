@@ -8,15 +8,15 @@ O RPM Viewer é um visualizador local para Windows 10 e 11 (64 bits). A interfac
 
 **[Baixar RPM Viewer 0.10.9 para Windows x64](https://github.com/rondineley/rpm_viwer_winstaller/releases/download/v0.10.9/RPMViewer-0.10.9-Setup-x64.exe)** · [Notas da versão e código-fonte](https://github.com/rondineley/rpm_viwer_winstaller/releases/tag/v0.10.9)
 
-## Atualização 0.10.20 — clique no X
+## Atualização 0.10.21 — botões arredondados
 
-[**Baixar atualizador 0.10.20 x64**](https://github.com/rondineley/rpm_viwer_winstaller/raw/refs/heads/main/updates/v0.10.20/RPMViewer-0.10.20-Atualizar-x64.exe) · [Código](app/) · [Histórico](CHANGELOG.md) · [Notas](app/docs/ATUALIZACAO-0.10.20.md) · [Testes](app/docs/TESTES-0.10.20.md)
+[**Baixar atualizador 0.10.21 x64**](https://github.com/rondineley/rpm_viwer_winstaller/raw/refs/heads/main/updates/v0.10.21/RPMViewer-0.10.21-Atualizar-x64.exe) · [Código](app/) · [Histórico](CHANGELOG.md) · [Notas](app/docs/ATUALIZACAO-0.10.21.md) · [Testes](app/docs/TESTES-0.10.21.md)
 
-A área inteira dos botões de janela passa a receber o clique no cabeçalho flutuante. O arraste do vídeo não consome a soltura sobre esses controles, e um gesto incompleto é cancelado. Pedidos repetidos de fechamento durante confirmação de salvamento são ignorados. Fechar a janela principal encerra a aplicação, preservando Cancelar/Salvar de documentos alterados e outras instâncias.
+Minimizar, maximizar e fechar têm cantos e traços arredondados. A área inteira continua clicável. O cabeçalho flutuante recebe o primeiro clique sem tomar o foco da mídia, e os controles não disputam a região de redimensionamento da moldura. Confirmações de salvar/cancelar são preservadas.
 
-Exige base completa 0.10.0 a 0.10.19. Para instalação nova, use o Setup 0.10.9 abaixo e depois este atualizador. Feche o programa antes de atualizar.
+Exige base completa 0.10.0 a 0.10.20. Para instalação nova, use o Setup 0.10.9 acima e depois este atualizador. Feche o programa antes de atualizar.
 
-Compilação e 9559 verificações automatizadas passaram. Sem teste físico de clique, execução gráfica ou instalação em Windows neste ambiente. Pacote publicado em `updates/v0.10.20/`, sem nova GitHub Release. [Versões anteriores](updates/). Processo em [AGENTS.md](AGENTS.md).
+Compilação e 9559 verificações de regressão passaram. O comportamento de clique/foco e a aparência no Windows ainda precisam de teste físico. Pacote em `updates/v0.10.21/`, sem nova GitHub Release. [Versões anteriores](updates/). Processo em [AGENTS.md](AGENTS.md).
 
 ## Prévias da interface
 
