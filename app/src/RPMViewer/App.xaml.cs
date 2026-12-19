@@ -6,6 +6,7 @@ public partial class App : Application
  protected override void OnStartup(StartupEventArgs e)
  {
   base.OnStartup(e);
+  ShutdownMode=ShutdownMode.OnMainWindowClose;
   System.Text.Encoding.RegisterProvider(System.Text.CodePagesEncodingProvider.Instance);
   DispatcherUnhandledException += (_, args) => { AppLog.Write("Falha na interface.",args.Exception);MessageBox.Show("Não foi possível concluir a operação.\n" + args.Exception.GetBaseException().Message+"\n\nRegistro local: "+AppLog.PathName, "RPM Viewer"); args.Handled = true;if(MainWindow?.IsVisible!=true)Shutdown(1); };
   try

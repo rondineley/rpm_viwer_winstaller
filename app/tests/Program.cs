@@ -114,6 +114,19 @@ try
   Check(Math.Abs(viewport.Item2/2+y-rotated.Height*scale/2)<1e-9,"Ajuste inicial sem espaço superior em proporções e rotações diferentes");
   Check(rotated.Height*scale<=viewport.Item2+.000001&&rotated.Width*scale<=viewport.Item1+.000001,"Alinhar ao topo preserva todo o conteúdo e proporção");
  }
+ // A video drag must never steal the release of a floating caption button.
+ var gesture=new VideoDragState();gesture.Start(42);
+ var movieMove=gesture.Route(0x0200,true,true,true);
+ Check(movieMove.Kind==VideoDragState.Action.Move&&!movieMove.Consume&&gesture.Owner==42,"Arraste de vídeo mantém roteamento de movimento");
+ var closeRelease=gesture.Route(0x0202,true,false,false);
+ Check(closeRelease.Kind==VideoDragState.Action.Cancel&&!closeRelease.Consume&&gesture.Owner==0,"Soltar sobre X de janela flutuante é encaminhado ao botão");
+ Check(!gesture.Route(0x0202,true,false,false).Consume,"Clique seguinte no X não encontra arraste preso");
+ gesture.Start(42);var lostUp=gesture.Route(0x0200,true,true,false);
+ Check(lostUp.Kind==VideoDragState.Action.Cancel&&!lostUp.Consume&&gesture.Owner==0,"Movimento sem botão pressionado recupera MouseUp perdido");
+ gesture.Start(42);var release=gesture.Route(0x0202,true,true,false);
+ Check(release.Kind==VideoDragState.Action.End&&release.Consume&&gesture.Owner==0,"Soltar dentro do vídeo encerra somente o gesto do vídeo");
+ gesture.Start(42);Check(gesture.Route(0x0200,false,true,true).Kind==VideoDragState.Action.Cancel,"Janela desativada cancela arraste");
+ gesture.Start(42);Check(gesture.Route(0x0201,true,true,true).Kind==VideoDragState.Action.Cancel&&gesture.Owner==0,"Novo clique não herda captura anterior");
  // A sequence of frames must converge without overshoot and preserve the anchor.
  double animated=1,ax=0,ay=0;
  var goal=MediaZoomGeometry.At(1,0,0,200,-100,480);

@@ -9,7 +9,7 @@ internal sealed class VideoWheelInput : IDisposable
 {
  internal sealed record Region(nint Owner,int Left,int Top,int Right,int Bottom,bool CanDrag=false,Region? Exclude=null);
  internal readonly record struct Input(int Kind,int Delta,int X,int Y); // 0 wheel, 1 down, 2 move, 3 up, 4 cancel
- nint dragOwner;
+ readonly VideoDragState drag=new();
  Region? region;
  readonly Action<Input> deliver;
  readonly Thread thread;
@@ -42,35 +42,39 @@ internal sealed class VideoWheelInput : IDisposable
  {
   try
   {
-  if(code>=0&&!stopping&&(message==0x020A||(message==0x0200&&dragOwner!=0)||message==0x0201||message==0x0202))
+  if(code>=0&&!stopping&&(message==0x020A||(message==0x0200&&drag.Owner!=0)||message==0x0201||message==0x0202))
   {
    var target=Volatile.Read(ref region);
-   if(target!=null||dragOwner!=0)
+   if(target!=null||drag.Owner!=0)
    {
     var input=Marshal.PtrToStructure<MouseInput>(data);
     var foreground=GetForegroundWindow();
     bool Owns(nint owner)=>owner!=0&&(foreground==owner||GetAncestor(foreground,3)==owner)&&IsWindowEnabled(owner);
     void Send(int kind,int delta=0)=>deliver(new Input(kind,delta,input.Point.X,input.Point.Y));
-    if(dragOwner!=0)
+    var underMouse=WindowFromPoint(input.Point);
+    var root=GetAncestor(underMouse,2);
+    if(drag.Owner!=0)
     {
-     if(target==null||!Owns(dragOwner)) {dragOwner=0;Send(4);}
-     else if(message==0x0202){dragOwner=0;Send(3);return 1;}
-     else if(message==0x0200){Send(2);return CallNextHookEx(hook,code,message,data);}
+     var decision=drag.Route((uint)message,target!=null&&Owns(drag.Owner),underMouse==drag.Owner||root==drag.Owner,message!=0x0200||(GetAsyncKeyState(1)&0x8000)!=0);
+     if(decision.Kind==VideoDragState.Action.Cancel)Send(4);
+     else if(decision.Kind==VideoDragState.Action.End)Send(3);
+     else if(decision.Kind==VideoDragState.Action.Move)Send(2);
+     if(decision.Consume)return 1;
+     if(decision.Kind==VideoDragState.Action.Move)return CallNextHookEx(hook,code,message,data);
     }
     if(target!=null&&Owns(target.Owner))
     {
-     var underMouse=WindowFromPoint(input.Point);
      bool Inside(Region r)=>PlaybackControls.WheelInside(input.Point.X,input.Point.Y,r.Left,r.Top,r.Right,r.Bottom);
-     if(Inside(target)&&(target.Exclude==null||!Inside(target.Exclude))&&(underMouse==target.Owner||GetAncestor(underMouse,2)==target.Owner))
+     if(Inside(target)&&(target.Exclude==null||!Inside(target.Exclude))&&(underMouse==target.Owner||root==target.Owner))
      {
       if(message==0x020A){int delta=PlaybackControls.WheelDelta(input.Data);if(delta!=0){Send(0,delta);return 1;}}
-      if(message==0x0201&&target.CanDrag){dragOwner=target.Owner;Send(1);return 1;}
+      if(message==0x0201&&target.CanDrag){drag.Start(target.Owner);Send(1);return 1;}
      }
     }
    }
   }
   }
-  catch(Exception ex){dragOwner=0;AppLog.Write("Falha no gesto de vídeo.",ex);}
+  catch(Exception ex){drag.Cancel();AppLog.Write("Falha no gesto de vídeo.",ex);}
   return CallNextHookEx(hook,code,message,data);
  }
  public void Dispose()
@@ -86,6 +90,7 @@ internal sealed class VideoWheelInput : IDisposable
  [DllImport("user32.dll")] static extern nint CallNextHookEx(nint hook,int code,nint message,nint data);
  [DllImport("user32.dll")] [return:MarshalAs(UnmanagedType.Bool)] static extern bool UnhookWindowsHookEx(nint hook);
  [DllImport("user32.dll")] static extern nint GetForegroundWindow();
+ [DllImport("user32.dll")] static extern short GetAsyncKeyState(int key);
  [DllImport("user32.dll")] static extern nint WindowFromPoint(Point point);
  [DllImport("user32.dll")] static extern nint GetAncestor(nint window,uint flags);
  [DllImport("user32.dll")] [return:MarshalAs(UnmanagedType.Bool)] static extern bool IsWindowEnabled(nint window);

@@ -21,13 +21,19 @@ public partial class MainWindow : Window
  bool fullscreen,closing,navigating,displaying,backdropRefreshQueued;
  WindowState homeState;
  WindowState savedState;
- Window? mediaChrome;bool positioningMediaChrome;
+ Window? mediaChrome;bool positioningMediaChrome,checkingClose;
  long request;
  string? navigationDirectory;bool navigationImages;DateTime neighborsUpdated;
  public MainWindow()
  {
   InitializeComponent();RefreshRecent();SetDisplayMode(false);
-  Closing+=(_,e)=>{if(!CanLeaveViewer())e.Cancel=true;else closing=true;};
+  Closing+=(_,e)=>
+  {
+   if(checkingClose){e.Cancel=true;return;}
+   checkingClose=true;
+   try{if(!CanLeaveViewer())e.Cancel=true;else closing=true;}
+   finally{checkingClose=false;}
+  };
   if(StartupRecovery.SafeMode){System.Windows.Shell.WindowChrome.SetWindowChrome(this,null);WindowStyle=WindowStyle.SingleBorderWindow;}
   SourceInitialized+=(_,_)=>{if(!StartupRecovery.SafeMode)try{WindowWorkArea.Attach(this);}catch(Exception ex){AppLog.Write("Falha ao preparar área útil da janela.",ex);}};
   ContentRendered+=(_,_)=>{StartupRecovery.Complete();AppLog.Write("Janela exibida.");if(current==null||(FileKinds.Kind(current) is "Vídeos" or "Áudios"))_=Dispatcher.BeginInvoke(System.Windows.Threading.DispatcherPriority.ApplicationIdle,new Action(VideoEngine.Warmup));if(StartupRecovery.SafeMode)Status.Text="Modo de recuperação: efeitos gráficos desativados nesta sessão.";};
@@ -207,7 +213,7 @@ public partial class MainWindow : Window
   bool image=displaying&&current!=null&&FileKinds.Kind(current)=="Imagens";
   bool media=image||video;
   // Media stage inspired by a desktop photo viewer: quiet chrome and corner actions.
-  DisplayHeader.Background=media?Brushes.Transparent:(Brush)FindResource("TitleStrip");
+  DisplayHeader.Background=media?(Brush)FindResource("CaptionHitSurface"):(Brush)FindResource("TitleStrip");
   DisplayFileName.Visibility=media?Visibility.Collapsed:Visibility.Visible;
   DisplayActions.Opacity=media ? .72 : 1;
   DisplayOpenButton.Background=media?Brushes.Transparent:new SolidColorBrush(Color.FromRgb(116,103,232));
@@ -241,7 +247,7 @@ public partial class MainWindow : Window
     mediaChrome=new Window{Owner=this,Content=DisplayHeader,WindowStyle=WindowStyle.None,ResizeMode=ResizeMode.NoResize,AllowsTransparency=true,Background=Brushes.Transparent,ShowInTaskbar=false,ShowActivated=false,Topmost=false,Height=24,Width=Math.Max(1,WindowFrame.ActualWidth),Title="RPM Viewer · Controles"};
     mediaChrome.PreviewKeyDown+=(sender,e)=>
     {
-     if(e.Key==Key.System&&e.SystemKey==Key.F4){e.Handled=true;Close();}
+     if(e.Key==Key.System&&e.SystemKey==Key.F4){e.Handled=true;RequestClose();}
      else Keys(sender,e);
     };
     mediaChrome.Closed+=(_,_)=>mediaChrome=null;
@@ -459,7 +465,8 @@ public partial class MainWindow : Window
  void UpdateCaptionGlyphs(){var data=Geometry.Parse(WindowState==WindowState.Maximized?"M0 3H7V10H0Z M3 0H10V7":"M1 1H9V9H1Z");HomeMaximizeGlyph.Data=data;DisplayMaximizeGlyph.Data=data;}
  void MinimizeWindow(object sender,RoutedEventArgs e)=>WindowState=WindowState.Minimized;
  void MaximizeWindow(object sender,RoutedEventArgs e){if(fullscreen)SetFullscreen(false);WindowState=WindowState==WindowState.Maximized?WindowState.Normal:WindowState.Maximized;}
- void CloseWindow(object sender,RoutedEventArgs e)=>Close();
+ void CloseWindow(object sender,RoutedEventArgs e)=>RequestClose();
+ void RequestClose(){if(!closing&&!checkingClose)Close();}
  void ToggleFullscreen(object sender,RoutedEventArgs e)=>SetFullscreen(!fullscreen);
  void SetFullscreen(bool enabled){if(fullscreen==enabled)return;if(enabled){savedState=WindowState;WindowState=WindowState.Maximized;}else WindowState=savedState;fullscreen=enabled;UpdateViewerChrome();}
  void HandleBrowserKey(string key){if(key=="fullscreen")SetFullscreen(!fullscreen);if(key=="escape"&&fullscreen)SetFullscreen(false);if(key=="open")OpenDialog(this,new());if(key=="close")CloseFile();if(key=="link")OpenLink(this,new());if(key=="find")SearchContent();}
