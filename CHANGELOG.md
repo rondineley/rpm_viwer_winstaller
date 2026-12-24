@@ -4,6 +4,7 @@ As versões abaixo foram preparadas neste atendimento. A aparência e a instala�
 
 | Versão | Alterações | Validação registrada |
 | --- | --- | --- |
+| 0.10.23 | Brilho de vídeo 0–200%, ícone restaura 100%, ajuste fino e preferência salva; filtro nativo preserva originais | Compilação e 10064 verificações; brilho visual e instalação Windows pendentes |
 | 0.10.22 | Arraste por sequência de eventos sem consulta assíncrona de botão; zoom com escala logarítmica animada e posição derivada da âncora | Compilação e 10055 verificações; arraste/suavidade e instalação Windows pendentes |
 | 0.10.21 | Botões de janela arredondados, clique preservado sem ativar cabeçalho flutuante e proteção contra hit-test de redimensionamento | Compilação e 9559 verificações de regressão; foco/clique e instalação Windows pendentes |
 | 0.10.20 | Corrige hit-test dos botões, libera clique do cabeçalho após arraste e vincula encerramento à janela principal | Compilação e 9559 verificações; clique/instalação Windows pendentes |

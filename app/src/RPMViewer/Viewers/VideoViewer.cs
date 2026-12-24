@@ -14,6 +14,7 @@ namespace RPMViewer.Viewers;
 public sealed partial class VideoViewer : UserControl, IDisposable
 {
  readonly DispatcherTimer timer=new(){Interval=TimeSpan.FromMilliseconds(125)};
+ readonly DispatcherTimer brightnessTimer=new(){Interval=TimeSpan.FromMilliseconds(40)};
  readonly DispatcherTimer preferencesTimer=new(){Interval=TimeSpan.FromMilliseconds(750)};
  readonly SemaphoreSlim lifetime=new(1,1);
  readonly LibraryStore store;readonly string path;readonly CancellationToken token;
@@ -40,6 +41,17 @@ public sealed partial class VideoViewer : UserControl, IDisposable
   if(audioOnly){AudioLabel.Visibility=Visibility.Visible;Surface.Visibility=Visibility.Collapsed;}
   PreviousMediaButton.Visibility=NextMediaButton.Visibility=network?Visibility.Collapsed:Visibility.Visible;
   loop=store.Settings.VideoLoop;VolumeSlider.Value=store.Settings.VideoVolumePercent??PlaybackControls.LegacyVolume(store.Settings.VideoVolume);
+  BrightnessSlider.Value=store.Settings.VideoBrightnessPercent;
+  if(audioOnly){BrightnessButton.Visibility=BrightnessControl.Visibility=Visibility.Collapsed;BrightnessIconColumn.Width=BrightnessValueColumn.Width=new GridLength(0);ControlsSurface.MaxWidth=440;}
+  UpdateBrightnessLabel();
+  brightnessTimer.Tick+=(_,_)=>{brightnessTimer.Stop();ApplyBrightness();};
+  BrightnessSlider.ValueChanged+=(_,_)=>
+  {
+   if(disposed)return;
+   store.Settings.VideoBrightnessPercent=PlaybackControls.Brightness(BrightnessSlider.Value);
+   UpdateBrightnessLabel();QueuePreferences();
+   if(!brightnessTimer.IsEnabled)brightnessTimer.Start();
+  };
   UpdateVolumeLabel();
   preferencesTimer.Tick+=(_,_)=>{preferencesTimer.Stop();store.Save();};
   SeekSlider.AddHandler(Thumb.DragStartedEvent,new DragStartedEventHandler((_,_)=>moving=true));
@@ -69,7 +81,7 @@ public sealed partial class VideoViewer : UserControl, IDisposable
     if(!audioOnly){Surface.UpdateLayout();plane=new NativeVideoPlane(Surface.Handle);player.Hwnd=plane.Handle;player.Scale=0;player.CropGeometry="";}
     ApplyVolume();player.Mute=store.Settings.VideoMuted;
     player.EnableKeyInput=false;player.EnableMouseInput=false;
-    player.Playing+=PlaybackStarted;player.Buffering+=Buffering;player.EncounteredError+=PlaybackError;player.EndReached+=PlaybackEnded;
+    player.Vout+=VideoOutputChanged;player.Playing+=PlaybackStarted;player.Buffering+=Buffering;player.EncounteredError+=PlaybackError;player.EndReached+=PlaybackEnded;
     using var media=new Media(engine,new Uri(path));ConfigureMedia(media);var active=player;
     var played=await Task.Run(()=>active.Play(media),token);
     if(disposed)return;
@@ -92,7 +104,30 @@ public sealed partial class VideoViewer : UserControl, IDisposable
  void PlaybackStarted(object? sender,EventArgs e)
  {
   if(disposed||Dispatcher.HasShutdownStarted)return;
-  Dispatcher.BeginInvoke(new Action(()=>{if(disposed)return;playedOnce=true;ApplyVolume();FitVideo();PlaybackStatus.Visibility=Visibility.Collapsed;}));
+  Dispatcher.BeginInvoke(new Action(()=>{if(disposed)return;playedOnce=true;ApplyVolume();ApplyBrightness();FitVideo();PlaybackStatus.Visibility=Visibility.Collapsed;}));
+ }
+ void VideoOutputChanged(object? sender,MediaPlayerVoutEventArgs e)
+ {
+  if(e.Count==0||disposed||Dispatcher.HasShutdownStarted)return;
+  Dispatcher.BeginInvoke(new Action(()=>{if(!disposed)ApplyBrightness();}));
+ }
+ void ApplyBrightness()
+ {
+  if(player==null||disposed||audioOnly)return;
+  float factor=(float)(PlaybackControls.Brightness(BrightnessSlider.Value)/100);
+  // Apply to decoded video, never to the desktop, glass backdrop or source file.
+  player.SetAdjustInt(VideoAdjustOption.Enable,factor==1?0:1);
+  if(factor!=1)player.SetAdjustFloat(VideoAdjustOption.Brightness,factor);
+ }
+ void UpdateBrightnessLabel()=>BrightnessSlider.ToolTip=$"Brilho: {BrightnessSlider.Value:0.0}% de 200% · padrão: 100% · roda/setas: 0,1% · Shift+roda: 1%";
+ void ResetBrightness(object sender,RoutedEventArgs e)
+ {
+  BrightnessSlider.Value=100;brightnessTimer.Stop();ApplyBrightness();
+ }
+ void BrightnessWheel(object sender,MouseWheelEventArgs e)
+ {
+  if(Keyboard.Modifiers.HasFlag(ModifierKeys.Control))return;
+  BrightnessSlider.Value=PlaybackControls.Brightness(BrightnessSlider.Value+e.Delta/120d*(Keyboard.Modifiers.HasFlag(ModifierKeys.Shift)?1:.1));e.Handled=true;
  }
  void Buffering(object? sender,MediaPlayerBufferingEventArgs e)
  {
@@ -396,12 +431,12 @@ public sealed partial class VideoViewer : UserControl, IDisposable
  void QueuePreferences(){preferencesTimer.Stop();preferencesTimer.Start();}
  public void Dispose()
  {
-  if(disposed)return;disposed=true;StopWheelInput();artworkCancel.Cancel();if(artworkTask==null)artworkCancel.Dispose();else _=artworkTask.ContinueWith(_=>artworkCancel.Dispose(),TaskScheduler.Default);AudioCover.Source=null;timer.Stop();preferencesTimer.Stop();SavePosition();plane?.Dispose();plane=null;Surface.Dispose();
+  if(disposed)return;disposed=true;brightnessTimer.Stop();StopWheelInput();artworkCancel.Cancel();if(artworkTask==null)artworkCancel.Dispose();else _=artworkTask.ContinueWith(_=>artworkCancel.Dispose(),TaskScheduler.Default);AudioCover.Source=null;timer.Stop();preferencesTimer.Stop();SavePosition();plane?.Dispose();plane=null;Surface.Dispose();
   // Native Stop can block. Keep teardown away from the dispatcher and from the next first frame.
   _=Task.Run(async()=>
   {
    await lifetime.WaitAsync();
-   try{if(player!=null){player.Playing-=PlaybackStarted;player.Buffering-=Buffering;player.EncounteredError-=PlaybackError;player.EndReached-=PlaybackEnded;player.Stop();player.Dispose();player=null;}}
+   try{if(player!=null){player.Vout-=VideoOutputChanged;player.Playing-=PlaybackStarted;player.Buffering-=Buffering;player.EncounteredError-=PlaybackError;player.EndReached-=PlaybackEnded;player.Stop();player.Dispose();player=null;}}
    catch(Exception ex){System.Diagnostics.Debug.WriteLine(ex);}
    finally{lifetime.Release();}
   });

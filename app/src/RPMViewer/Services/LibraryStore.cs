@@ -11,6 +11,7 @@ public sealed class Preferences
  public long CacheLimitMb {get;set;} = 512;
  public double VideoVolume {get;set;} = 50;
  public double? VideoVolumePercent {get;set;}
+ public double VideoBrightnessPercent {get;set;} = 100;
  public bool MediaGlass {get;set;} = true;
  public double MediaBackdropDim {get;set;} = .64;
  public bool VideoMuted {get;set;}
@@ -73,6 +74,7 @@ public sealed class LibraryStore
   Settings.VideoVolume=double.IsFinite(Settings.VideoVolume)?Math.Clamp(Settings.VideoVolume,0,100):50;
   Settings.MediaBackdropDim=double.IsFinite(Settings.MediaBackdropDim)?Math.Clamp(Settings.MediaBackdropDim,.2,.85):.64;
   if(Settings.VideoVolumePercent is {} volume)Settings.VideoVolumePercent=PlaybackControls.Volume(volume);
+  Settings.VideoBrightnessPercent=PlaybackControls.Brightness(Settings.VideoBrightnessPercent);
   if(!new[]{.5,.75,1,1.25,1.5,2}.Contains(Settings.VideoRate))Settings.VideoRate=1;
   Settings.TextFontSize=double.IsFinite(Settings.TextFontSize)?Math.Clamp(Settings.TextFontSize,9,32):14;
  }
