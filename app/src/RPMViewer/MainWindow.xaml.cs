@@ -21,6 +21,10 @@ public partial class MainWindow : Window
  bool fullscreen,closing,navigating,displaying,backdropRefreshQueued;
  WindowState homeState;
  WindowState savedState;
+ MediaFloatingPanel? mediaInformation;
+ readonly TextBlock mediaName=new(){FontSize=12,Foreground=Brushes.White,TextTrimming=TextTrimming.CharacterEllipsis};
+ readonly TextBlock mediaDescription=new(){FontSize=11,Foreground=Brushes.Gainsboro,TextTrimming=TextTrimming.CharacterEllipsis,Margin=new Thickness(0,5,0,0)};
+ string mediaFacts="";
  Window? mediaChrome;bool positioningMediaChrome,checkingClose;
  long request;
  string? navigationDirectory;bool navigationImages;DateTime neighborsUpdated;
@@ -38,15 +42,15 @@ public partial class MainWindow : Window
   SourceInitialized+=(_,_)=>{if(!StartupRecovery.SafeMode)try{WindowWorkArea.Attach(this);}catch(Exception ex){AppLog.Write("Falha ao preparar área útil da janela.",ex);}};
   ContentRendered+=(_,_)=>{StartupRecovery.Complete();AppLog.Write("Janela exibida.");if(current==null||(FileKinds.Kind(current) is "Vídeos" or "Áudios"))_=Dispatcher.BeginInvoke(System.Windows.Threading.DispatcherPriority.ApplicationIdle,new Action(VideoEngine.Warmup));if(StartupRecovery.SafeMode)Status.Text="Modo de recuperação: efeitos gráficos desativados nesta sessão.";};
   SizeChanged+=(_,_)=>{ApplyResponsiveLayout();PositionMediaChrome();};
-  LocationChanged+=(_,_)=>PositionMediaChrome();
-  LayoutUpdated+=(_,_)=>PositionMediaChrome();
+  LocationChanged+=(_,_)=>{PositionMediaChrome();PositionMediaInformation();};
+  LayoutUpdated+=(_,_)=>{PositionMediaChrome();PositionMediaInformation();};
   IsVisibleChanged+=(_,_)=>PositionMediaChrome();
-  StateChanged+=(_,_)=>{UpdateCaptionGlyphs();QueueBackdropRefresh();PositionMediaChrome();};
+  StateChanged+=(_,_)=>{PositionMediaInformation();UpdateCaptionGlyphs();QueueBackdropRefresh();PositionMediaChrome();};
   Activated+=(_,_)=>QueueBackdropRefresh();
   Loaded+=(_,_)=>QueueBackdropRefresh();
   UpdateCaptionGlyphs();
   slides.Tick+=async(_,_)=>await MoveAsync(1);
-  Closed+=(_,_)=>{closing=true;request++;slides.Stop();pending?.Cancel();DisposeViewer();DesktopBackdrop.Apply(this,false);store.Save();};
+  Closed+=(_,_)=>{closing=true;mediaInformation?.Dispose();request++;slides.Stop();pending?.Cancel();DisposeViewer();DesktopBackdrop.Apply(this,false);store.Save();};
  }
  async void OpenDialog(object sender,RoutedEventArgs e)
  {
@@ -88,7 +92,7 @@ public partial class MainWindow : Window
   {
   pending?.Cancel();var cancellation=new CancellationTokenSource();pending=cancellation;
   DisposeViewer();if(Welcome.Parent is ScrollViewer originalHost)originalHost.Content=null;
-  internetSource=null;current=path;SetDisplayMode(true);Title=Path.GetFileName(path)+" — RPM Viewer";FileTitle.Text=Path.GetFileName(path);FileTitle.ToolTip=path;
+  mediaFacts="";internetSource=null;current=path;SetDisplayMode(true);Title=Path.GetFileName(path)+" — RPM Viewer";FileTitle.Text=Path.GetFileName(path);FileTitle.ToolTip=path;
   SetImageControls(false);PrintButton.IsEnabled=false;ZoomLabel.Text="—";
   var loading=new StackPanel{HorizontalAlignment=HorizontalAlignment.Center,VerticalAlignment=VerticalAlignment.Center};
   loading.Children.Add(new TextBlock{Text="Abrindo arquivo…",HorizontalAlignment=HorizontalAlignment.Center,Margin=new Thickness(12)});
@@ -98,7 +102,7 @@ public partial class MainWindow : Window
   // Queue folder work after Loaded/render work so enumeration cannot take the first decoding worker.
   bool media=kind is "Imagens" or "Vídeos" or "Áudios";
   if(!string.Equals(navigationDirectory,Path.GetDirectoryName(path),StringComparison.OrdinalIgnoreCase)||navigationImages!=media||!neighbors.Contains(path,StringComparer.OrdinalIgnoreCase))
-  {neighbors=new[]{path};index=0;FileCount.Text="1/…";}
+  {neighbors=new[]{path};index=0;FileCount.Text="1/…";UpdateMediaInformation();}
   _=Dispatcher.BeginInvoke(DispatcherPriority.ApplicationIdle,new Action(()=>{if(operation==request&&!closing)_=RefreshNeighborsAsync(path,media,operation,cancellation.Token);}));
    await System.Windows.Threading.Dispatcher.Yield(DispatcherPriority.Background);
    cancellation.Token.ThrowIfCancellationRequested();if(operation!=request||closing)return;
@@ -115,11 +119,11 @@ public partial class MainWindow : Window
     next=editor;
    }
    else if(kind is "Vídeos" or "Áudios")
-   {var video=new VideoViewer(path,store,cancellation.Token);video.FullscreenRequested+=()=>SetFullscreen(!fullscreen);video.NavigateMedia+=async direction=>await MoveAsync(direction);next=video;}
+   {var video=new VideoViewer(path,store,cancellation.Token);video.MediaDetailsChanged+=facts=>{if(operation==request){mediaFacts=facts;UpdateMediaInformation();}};video.FullscreenRequested+=()=>SetFullscreen(!fullscreen);video.NavigateMedia+=async direction=>await MoveAsync(direction);next=video;}
    else if(kind=="Imagens"&&ext is not ".gif")
    {
     var image=new ImageViewer(path,cancellation.Token);
-    image.ImageStateChanged+=(width,height,zoom)=>{if(operation!=request)return;ZoomLabel.Text=$"{zoom}%";Status.Text=$"{width}×{height}";};
+    image.ImageStateChanged+=(width,height,zoom)=>{if(operation!=request)return;ZoomLabel.Text=$"{zoom}%";Status.Text=$"{width}×{height}";SetMediaFacts($"{width} × {height}");};
     image.Ready+=()=>{if(operation!=request)return;PrintButton.IsEnabled=true;SetImageControls(true);};next=image;
    }
    else if(ext==".xls")next=new SheetViewer(path,cancellation.Token);
@@ -137,7 +141,7 @@ public partial class MainWindow : Window
     var browser=new BrowserViewer(display,cancellation.Token);
     browser.NavigateImage+=async direction=>await MoveAsync(direction);
     browser.ToggleSlides+=()=>SetSlides(!slides.IsEnabled);
-    browser.ImageStateChanged+=(width,height,zoom)=>{if(operation!=request)return;ZoomLabel.Text=$"{zoom}%";Status.Text=$"{new FileInfo(path).Length/1024d:N0}K   {width}×{height}";};
+    browser.ImageStateChanged+=(width,height,zoom)=>{if(operation!=request)return;ZoomLabel.Text=$"{zoom}%";Status.Text=$"{new FileInfo(path).Length/1024d:N0}K   {width}×{height}";SetMediaFacts($"{width} × {height}");};
     browser.Ready+=()=>{if(operation!=request)return;PrintButton.IsEnabled=true;SetImageControls(kind=="Imagens");};
     browser.Shortcut+=key=>HandleBrowserKey(key);
     next=browser;
@@ -154,19 +158,19 @@ public partial class MainWindow : Window
  {
   var directory=Path.GetDirectoryName(path)!;
   bool cached=string.Equals(navigationDirectory,directory,StringComparison.OrdinalIgnoreCase)&&navigationImages==mediaOnly&&DateTime.UtcNow-neighborsUpdated<TimeSpan.FromSeconds(3)&&neighbors.Contains(path,StringComparer.OrdinalIgnoreCase);
-  if(cached){index=Array.FindIndex(neighbors,p=>p.Equals(path,StringComparison.OrdinalIgnoreCase));FileCount.Text=$"{index+1}/{neighbors.Length}";return;}
-  neighbors=new[]{path};index=0;FileCount.Text="1/…";
+  if(cached){index=Array.FindIndex(neighbors,p=>p.Equals(path,StringComparison.OrdinalIgnoreCase));FileCount.Text=$"{index+1}/{neighbors.Length}";UpdateMediaInformation();return;}
+  neighbors=new[]{path};index=0;FileCount.Text="1/…";UpdateMediaInformation();
   try
   {
    var files=await Task.Run(()=>mediaOnly?FileNavigation.ReadMediaFolder(directory,token):FileNavigation.ReadFolder(directory,false,token),token);
    if(operation!=request||closing||token.IsCancellationRequested)return;
    neighbors=files.Contains(path,StringComparer.OrdinalIgnoreCase)?files:files.Append(path).ToArray();
    navigationDirectory=directory;navigationImages=mediaOnly;neighborsUpdated=DateTime.UtcNow;
-   index=Array.FindIndex(neighbors,p=>p.Equals(path,StringComparison.OrdinalIgnoreCase));FileCount.Text=$"{index+1}/{neighbors.Length}";
+   index=Array.FindIndex(neighbors,p=>p.Equals(path,StringComparison.OrdinalIgnoreCase));FileCount.Text=$"{index+1}/{neighbors.Length}";UpdateMediaInformation();
   }
   catch(OperationCanceledException){}
   catch(Exception ex)when(ex is IOException or UnauthorizedAccessException)
-  {if(operation==request&&!closing){FileCount.Text="1/1";FileCount.ToolTip="Não foi possível listar a pasta. O arquivo continua aberto.";}}
+  {if(operation==request&&!closing){FileCount.Text="1/1";UpdateMediaInformation();FileCount.ToolTip="Não foi possível listar a pasta. O arquivo continua aberto.";}}
  }
  void SetDisplayMode(bool display)
  {
@@ -223,6 +227,7 @@ public partial class MainWindow : Window
   Grid.SetRowSpan(ViewerHost,image?2:1);
   EditOfficeButton.Visibility=displaying&&viewer is not OfficeWorkspace&&current!=null&&IsEditableOffice(current)?Visibility.Visible:Visibility.Collapsed;
   SideNavigation.Visibility=displaying&&!video&&viewer is not OfficeWorkspace&&current!=null&&FileKinds.Kind(current)!="Código e texto"?Visibility.Visible:Visibility.Collapsed;
+  FooterFileInfo.Visibility=image?Visibility.Collapsed:Visibility.Visible;
   FooterPrevious.Visibility=FooterNext.Visibility=Visibility.Collapsed;
   DisplayImageTools.Visibility=Visibility.Collapsed;
   DisplayPrint.Visibility=media?Visibility.Collapsed:Visibility.Visible;
@@ -234,6 +239,7 @@ public partial class MainWindow : Window
   TopHeight.Height=new GridLength(media?0:displaying?24:76);
   UpdateMediaChrome(media);
   BottomHeight.Height=new GridLength(footerVisible?44:0);
+  UpdateMediaInformation();
  }
  // The native video cannot share WPF airspace with caption buttons. Reuse the
  // real header in a transparent owned window, above the video without reserving a row.
@@ -280,6 +286,40 @@ public partial class MainWindow : Window
   if(!mediaChrome.IsVisible)mediaChrome.Show();
   }
   finally{positioningMediaChrome=false;}
+ }
+ void SetMediaFacts(string facts){if(mediaFacts==facts)return;mediaFacts=facts;UpdateMediaInformation();}
+ bool HasMediaInformation=>displaying&&(current!=null&&FileKinds.Kind(current) is "Imagens" or "Vídeos"||internetSource!=null&&viewer is VideoViewer);
+ void UpdateMediaInformation()
+ {
+  if(closing)return;
+  if(!HasMediaInformation){mediaInformation?.Hide();return;}
+  if(mediaInformation==null)
+  {
+   var text=new StackPanel{VerticalAlignment=VerticalAlignment.Center,Margin=new Thickness(0,2,0,0)};
+   text.Children.Add(mediaName);text.Children.Add(mediaDescription);
+   text.Effect=new System.Windows.Media.Effects.DropShadowEffect{Color=Colors.Black,Opacity=.9,BlurRadius=5,ShadowDepth=1};
+   mediaInformation=new MediaFloatingPanel(this,text,true);
+  }
+  if(current!=null)
+  {
+   mediaName.Text=Path.GetFileName(current)+"  ·  "+FileCount.Text.Replace("/"," de ");
+   try
+   {
+    var file=new FileInfo(current);
+    mediaDescription.Text=string.Join(" · ",new[]{Path.GetDirectoryName(current) is {} folder?Path.GetFileName(folder):"",$"{file.Length/1024d:N0} KB",mediaFacts,file.LastWriteTime.ToString("dd/MM/yyyy HH:mm")}.Where(v=>!string.IsNullOrWhiteSpace(v)));
+   }
+   catch(Exception ex)when(ex is IOException or UnauthorizedAccessException){mediaDescription.Text="Arquivo indisponível · "+mediaFacts;}
+  }
+  else{mediaName.Text=FileTitle.Text;mediaDescription.Text=new Uri(internetSource!).Host+(mediaFacts.Length>0?" · "+mediaFacts:"");}
+  PositionMediaInformation();
+ }
+ void PositionMediaInformation()
+ {
+  if(mediaInformation==null)return;
+  if(closing||!HasMediaInformation||!IsVisible||ViewerHost.ActualWidth<=0||ViewerHost.ActualHeight<=0||WindowState==WindowState.Minimized){mediaInformation.Hide();return;}
+  bool video=viewer is VideoViewer;
+  var bounds=MediaOverlayLayout.Calculate(ViewerHost.ActualWidth,ViewerHost.ActualHeight,video?560:400,video?64:44).Information;
+  mediaInformation.Place(ViewerHost,bounds.X,bounds.Y,bounds.Width,bounds.Height);
  }
  void ShowError(string message,string path)
  {
@@ -402,7 +442,7 @@ public partial class MainWindow : Window
  {
   long operation=++request;pending?.Cancel();var cancellation=new CancellationTokenSource();pending=cancellation;DisposeViewer();var browser=new BrowserViewer(path,cancellation.Token);browser.Ready+=()=>{if(operation==request)PrintButton.IsEnabled=true;};browser.Shortcut+=HandleBrowserKey;viewer=browser;ViewerHost.Content=browser;
  }
- void CloseFile(){if(!CanLeaveViewer())return;request++;SetSlides(false);pending?.Cancel();DisposeViewer();if(fullscreen)SetFullscreen(false);current=null;internetSource=null;SetDisplayMode(false);if(Welcome.Parent is ScrollViewer previousHost)previousHost.Content=null;ViewerHost.Content=new ScrollViewer{Content=Welcome,VerticalScrollBarVisibility=ScrollBarVisibility.Auto};RefreshRecent();Title="RPM Viewer";FileTitle.Text="RPM Viewer";FileCount.Text="0/0";SetImageControls(false);PrintButton.IsEnabled=false;ZoomLabel.Text="—";Status.Text="Abra um arquivo para começar";Status.ToolTip=null;}
+ void CloseFile(){if(!CanLeaveViewer())return;request++;SetSlides(false);pending?.Cancel();DisposeViewer();if(fullscreen)SetFullscreen(false);current=null;internetSource=null;SetDisplayMode(false);if(Welcome.Parent is ScrollViewer previousHost)previousHost.Content=null;ViewerHost.Content=new ScrollViewer{Content=Welcome,VerticalScrollBarVisibility=ScrollBarVisibility.Auto};RefreshRecent();Title="RPM Viewer";FileTitle.Text="RPM Viewer";FileCount.Text="0/0";UpdateMediaInformation();SetImageControls(false);PrintButton.IsEnabled=false;ZoomLabel.Text="—";Status.Text="Abra um arquivo para começar";Status.ToolTip=null;}
  void OpenTextEditor(string path)
  {
   if(!CanLeaveViewer())return;
@@ -425,13 +465,13 @@ public partial class MainWindow : Window
  {
   if(closing||!InternetMedia.TryParse(url,out var media)||media==null)return;
   if(!CanLeaveViewer())return;
-  request++;SetSlides(false);pending?.Cancel();pending=new CancellationTokenSource();DisposeViewer();current=null;internetSource=media.Url.AbsoluteUri;internetMode=mode;
+  request++;SetSlides(false);pending?.Cancel();pending=new CancellationTokenSource();DisposeViewer();mediaFacts="";current=null;internetSource=media.Url.AbsoluteUri;internetMode=mode;
   SetDisplayMode(true);FileTitle.Text=media.DisplayName;FileTitle.ToolTip=media.Provider+" · "+media.Url.Host;Title=media.DisplayName+" — RPM Viewer";
-  FileCount.Text="Internet";neighbors=Array.Empty<string>();index=-1;SetImageControls(false);PrintButton.IsEnabled=false;ZoomLabel.Text="—";Status.Text="Reproduzindo da Internet";Status.ToolTip=media.Url.Host;
+  FileCount.Text="Internet";UpdateMediaInformation();neighbors=Array.Empty<string>();index=-1;SetImageControls(false);PrintButton.IsEnabled=false;ZoomLabel.Text="—";Status.Text="Reproduzindo da Internet";Status.ToolTip=media.Url.Host;
   if(mode==2||(mode==0&&(media.Embedded||!OnlinePlayback.IsDirect(media.Url))))
   {var browser=new InternetVideoViewer(media,pending.Token,mode==2||!media.Embedded,store.Settings.BlockNetworkAds);browser.FullscreenChanged+=SetFullscreen;browser.Shortcut+=HandleBrowserKey;viewer=browser;}
   else
-  {var video=new VideoViewer(media.Url.AbsoluteUri,store,pending.Token,true);video.ReconnectRequested+=async()=>await OpenInternetAsync(media.Url.AbsoluteUri,1);video.FullscreenRequested+=()=>SetFullscreen(!fullscreen);viewer=video;}
+  {var video=new VideoViewer(media.Url.AbsoluteUri,store,pending.Token,true);video.MediaDetailsChanged+=facts=>{if(ReferenceEquals(viewer,video)){mediaFacts=facts;UpdateMediaInformation();}};video.ReconnectRequested+=async()=>await OpenInternetAsync(media.Url.AbsoluteUri,1);video.FullscreenRequested+=()=>SetFullscreen(!fullscreen);viewer=video;}
   ViewerHost.Content=viewer;UpdateViewerChrome();await Task.CompletedTask;
  }
  void DragFilesOver(object sender,DragEventArgs e)
@@ -459,7 +499,7 @@ public partial class MainWindow : Window
  void ShowImageBrowser(string path)
  {
   if(!CanLeaveViewer())return;request++;pending?.Cancel();pending=new CancellationTokenSource();DisposeViewer();PrintButton.IsEnabled=false;SetImageControls(false);ZoomLabel.Text="—";Status.Text="Carregando leitor alternativo…";var browser=new BrowserViewer(path,pending.Token);
-  browser.Ready+=()=>{PrintButton.IsEnabled=true;SetImageControls(true);};browser.ImageStateChanged+=(w,h,z)=>{ZoomLabel.Text=z+"%";Status.Text=w+"×"+h;};browser.NavigateImage+=async d=>await MoveAsync(d);browser.ToggleSlides+=()=>SetSlides(!slides.IsEnabled);browser.Shortcut+=HandleBrowserKey;viewer=browser;ViewerHost.Content=browser;
+  browser.Ready+=()=>{PrintButton.IsEnabled=true;SetImageControls(true);};browser.ImageStateChanged+=(w,h,z)=>{ZoomLabel.Text=z+"%";Status.Text=w+"×"+h;SetMediaFacts($"{w} × {h}");};browser.NavigateImage+=async d=>await MoveAsync(d);browser.ToggleSlides+=()=>SetSlides(!slides.IsEnabled);browser.Shortcut+=HandleBrowserKey;viewer=browser;ViewerHost.Content=browser;
  }
  void DragTitle(object sender,MouseButtonEventArgs e){if(e.OriginalSource is FrameworkElement source&&FindButton(source)!=null)return;if(e.ClickCount==2)MaximizeWindow(sender,e);else if(e.LeftButton==MouseButtonState.Pressed)DragMove();}
  static Button? FindButton(DependencyObject child){for(DependencyObject? p=child;p!=null;p=System.Windows.Media.VisualTreeHelper.GetParent(p))if(p is Button b)return b;return null;}
@@ -475,6 +515,8 @@ public partial class MainWindow : Window
  {
   switch(viewer){case TextEditorViewer text:text.FocusSearch();break;case PdfViewer pdf:pdf.FocusSearch();break;case SheetViewer sheet:sheet.FocusSearch();break;case StyledSheetViewer sheet:sheet.FocusSearch();break;case OfficeWorkspace office:office.Find();break;default:Status.Text="Este visualizador não oferece pesquisa no conteúdo. Em páginas/players e no leitor PDF do navegador, use Ctrl+F quando disponível.";break;}
  }
+ internal void MediaKeys(object sender,KeyEventArgs e)
+ {if(e.Key==Key.System&&e.SystemKey==Key.F4){e.Handled=true;RequestClose();}else Keys(sender,e);}
  async void Keys(object sender,KeyEventArgs e)
  {
   var ctrl=Keyboard.Modifiers.HasFlag(ModifierKeys.Control);

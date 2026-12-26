@@ -1,6 +1,6 @@
-# RPM Viewer 0.10.23 — editores básicos offline próprios
+# RPM Viewer 0.10.24 — editores básicos offline próprios
 
-Atualização 0.10.23: controle de brilho dos vídeos de 0 a 200%, padrão 100%, restaurado com um clique no ícone de sol e salvo entre aberturas. Veja docs/ATUALIZACAO-0.10.23.md. Teste gráfico no Windows pendente.
+Atualização 0.10.24: controles de vídeo flutuantes no canto inferior direito e informações de imagens/vídeos à esquerda, preservando toda a área da mídia. Veja docs/ATUALIZACAO-0.10.24.md. Teste gráfico no Windows pendente.
 
 Interface de mídia: fundo de vidro escurecido, cabeçalho transparente de 24 unidades, navegação lateral e botão Centralizar. Rodapé das imagens sem cápsula; controles de vídeo em painel de até 440 × 64 unidades.
 
@@ -18,7 +18,7 @@ Windows x64, C#/.NET 8 e WPF. Imagens, vídeos, áudio, PDFs, texto/código e ed
 
 **Não instala nem depende de LibreOffice ou Microsoft Office. Os documentos ficam no computador.** O instalador inclui .NET e LibVLC. Inclui também o instalador offline do WebView2 para configuração automática quando ausente. Instalação e uso básico não precisam de internet; os editores Office nativos não usam WebView2 nem rede.
 
-Se já instalou a versão 0.10.0, feche o aplicativo e execute `RPMViewer-0.10.23-Atualizar-x64.exe`. Ele confirma a instalação base antes de copiar a aplicação, exige a base completa e não inclui nem baixa dependências. Para instalação nova, compile o instalador completo conforme build.ps1. O pacote pequeno exige uma base completa já instalada (0.10.0 a 0.10.22). Não exige SDK, Node, Python, terminal ou cadastro para usar.
+Se já instalou a versão 0.10.0, feche o aplicativo e execute `RPMViewer-0.10.24-Atualizar-x64.exe`. Ele confirma a instalação base antes de copiar a aplicação, exige a base completa e não inclui nem baixa dependências. Para instalação nova, compile o instalador completo conforme build.ps1. O pacote pequeno exige uma base completa já instalada (0.10.0 a 0.10.23). Não exige SDK, Node, Python, terminal ou cadastro para usar.
 
 ## O que esta edição faz
 

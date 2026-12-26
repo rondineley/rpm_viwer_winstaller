@@ -8,15 +8,15 @@ O RPM Viewer é um visualizador local para Windows 10 e 11 (64 bits). A interfac
 
 **[Baixar RPM Viewer 0.10.9 para Windows x64](https://github.com/rondineley/rpm_viwer_winstaller/releases/download/v0.10.9/RPMViewer-0.10.9-Setup-x64.exe)** · [Notas da versão e código-fonte](https://github.com/rondineley/rpm_viwer_winstaller/releases/tag/v0.10.9)
 
-## Atualização 0.10.23 — brilho do vídeo
+## Atualização 0.10.24 — painel flutuante e informações de mídia
 
-[**Baixar atualizador 0.10.23 x64**](https://github.com/rondineley/rpm_viwer_winstaller/raw/refs/heads/main/updates/v0.10.23/RPMViewer-0.10.23-Atualizar-x64.exe) · [Código](app/) · [Histórico](CHANGELOG.md) · [Notas](app/docs/ATUALIZACAO-0.10.23.md) · [Testes](app/docs/TESTES-0.10.23.md)
+[**Baixar atualizador 0.10.24 x64**](https://github.com/rondineley/rpm_viwer_winstaller/raw/refs/heads/main/updates/v0.10.24/RPMViewer-0.10.24-Atualizar-x64.exe) · [Código](app/) · [Histórico](CHANGELOG.md) · [Notas](app/docs/ATUALIZACAO-0.10.24.md) · [Testes](app/docs/TESTES-0.10.24.md)
 
-Controle de brilho dos vídeos de 0 a 200% ao lado do volume. Clique no ícone de sol para restaurar o padrão de 100%. Ajuste fino com roda/setas, percentual visível e preferência salva localmente. O filtro atua na reprodução e preserva os arquivos originais.
+Controles no canto inferior direito sobre o vídeo, com transparência/desfoque nativo quando disponível e sem reservar uma faixa abaixo da mídia. Nome, posição na pasta e informações disponíveis de imagens/vídeos aparecem à esquerda. Em janelas estreitas, os dados ficam acima do painel.
 
-Exige base completa 0.10.0 a 0.10.22. Para instalação nova, use o Setup 0.10.9 acima e depois este atualizador. Feche o programa antes de atualizar.
+Exige base completa 0.10.0 a 0.10.23. Para instalação nova, use o Setup 0.10.9 acima e depois este atualizador. Feche o programa antes de atualizar.
 
-Compilação e 10064 verificações automatizadas passaram. Brilho visual e instalação no Windows pendentes. Pacote em `updates/v0.10.23/`, sem nova GitHub Release. [Versões anteriores](updates/). Processo em [AGENTS.md](AGENTS.md).
+Compilação e 10096 verificações automatizadas passaram. Composição, desfoque e instalação no Windows pendentes. Pacote em `updates/v0.10.24/`, sem nova GitHub Release. [Versões anteriores](updates/). Processo em [AGENTS.md](AGENTS.md).
 
 ## Prévias da interface
 

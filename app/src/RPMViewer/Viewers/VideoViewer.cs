@@ -30,7 +30,10 @@ public sealed partial class VideoViewer : UserControl, IDisposable
  readonly VideoZoomMotion zoom=new();
  bool zoomAnimating=>zoom.Active;
  readonly System.Diagnostics.Stopwatch zoomClock=new();
- Window? hostWindow;
+ Window? hostWindow,controlsOwner;
+ MediaFloatingPanel? controlsPanel;
+ string lastMediaDetails="";
+ public event Action<string>? MediaDetailsChanged;
  static readonly Geometry PlayShape=Geometry.Parse("M5 3L13 8L5 13Z"),PauseShape=Geometry.Parse("M5 3V13 M11 3V13"),MutedShape=Geometry.Parse("M2 6H5L9 2V14L5 10H2Z M12 6L16 10 M16 6L12 10"),SoundShape=Geometry.Parse("M2 6H5L9 2V14L5 10H2Z M12 5Q16 8 12 11");
  public event Action? FullscreenRequested;
  public event Action<int>? NavigateMedia;
@@ -59,10 +62,11 @@ public sealed partial class VideoViewer : UserControl, IDisposable
   SeekSlider.ValueChanged+=(_,_)=>{if(!updating&&!moving)ApplySeek();};
   VolumeSlider.ValueChanged+=(_,_)=>{if(disposed)return;store.Settings.VideoVolumePercent=PlaybackControls.Volume(VolumeSlider.Value);store.Settings.VideoVolume=Math.Sqrt(Math.Min(VolumeSlider.Value,100)/100)*100;ApplyVolume();UpdateVolumeLabel();QueuePreferences();};
   VideoViewport.SizeChanged+=(_,_)=>{zoom.Stop();FitVideo();};
-  Loaded+=Load;Loaded+=(_,_)=>StartWheelInput();timer.Tick+=Tick;
+  Loaded+=Load;Loaded+=(_,_)=>{StartWheelInput();StartControlsPanel();};timer.Tick+=Tick;
   VideoViewport.LayoutUpdated+=UpdateWheelRegion;
+  VideoLayout.LayoutUpdated+=PositionControlsPanel;
   Surface.LayoutUpdated+=(_,_)=>PlaceNativeVideo();
-  Unloaded+=(_,_)=>StopWheelInput();
+  Unloaded+=(_,_)=>{StopWheelInput();StopControlsPanel();};
  }
  async void Load(object sender,RoutedEventArgs e)
  {
@@ -205,6 +209,8 @@ public sealed partial class VideoViewer : UserControl, IDisposable
    failed=true;VideoTools.IsEnabled=true;PlayButton.IsEnabled=false;SeekSlider.IsEnabled=false;timer.Stop();PlaybackStatus.Text="O servidor não iniciou a reprodução. Verifique a conexão e se o link aponta para a mídia. Use ⋯ → Reabrir transmissão. Vídeos com login/DRM podem não funcionar.";PlaybackStatus.Visibility=Visibility.Visible;var active=player;_=Task.Run(()=>{try{active.Stop();}catch{}});return;
   }
   if(!audioOnly&&(videoWidth==0||tick%16==0))RefreshVideoDimensions();
+  string details=(videoWidth>0?$"{videoWidth} × {videoHeight}":"")+(player.Length>0?$" · {FormatTime(player.Length)}":"");
+  if(details!=lastMediaDetails){lastMediaDetails=details;MediaDetailsChanged?.Invoke(details.Trim(' ','·'));}
   if(ratePending&&player.IsPlaying){ratePending=false;player.SetRate((float)store.Settings.VideoRate);}
   long length=Math.Max(0,player.Length),position=Math.Max(0,player.Time);
   if(!moving&&!SeekSlider.IsMouseCaptureWithin){updating=true;SeekSlider.Value=Math.Clamp(player.Position,0,1);updating=false;}
@@ -327,6 +333,31 @@ public sealed partial class VideoViewer : UserControl, IDisposable
   if(hostWindow!=null){hostWindow.LocationChanged+=UpdateWheelRegion;hostWindow.StateChanged+=UpdateWheelRegion;}
   UpdateWheelRegion(null,EventArgs.Empty);
  }
+ void StartControlsPanel()
+ {
+  if(disposed||controlsPanel!=null)return;
+  controlsOwner=Window.GetWindow(this);if(controlsOwner==null)return;
+  if(ControlsSurface.Parent is Panel parent)parent.Children.Remove(ControlsSurface);
+  VolumePercent.SetBinding(TextBlock.TextProperty,new System.Windows.Data.Binding("Value"){Source=VolumeSlider,StringFormat="{0:0.#}%"});
+  BrightnessPercent.SetBinding(TextBlock.TextProperty,new System.Windows.Data.Binding("Value"){Source=BrightnessSlider,StringFormat="{0:0.#}%"});
+  controlsPanel=new MediaFloatingPanel(controlsOwner,ControlsSurface,keys:(sender,e)=>{if(controlsOwner is MainWindow main)main.MediaKeys(sender,e);});
+  ControlsSurface.Visibility=Visibility.Visible;
+  controlsOwner.LocationChanged+=PositionControlsPanel;controlsOwner.StateChanged+=PositionControlsPanel;
+  PositionControlsPanel(null,EventArgs.Empty);
+ }
+ void PositionControlsPanel(object? sender,EventArgs e)
+ {
+  if(controlsPanel==null)return;
+  if(disposed||!IsLoaded||!IsVisible||VideoLayout.ActualWidth<=0||VideoLayout.ActualHeight<=0||controlsOwner?.WindowState==WindowState.Minimized){controlsPanel.Hide();return;}
+  var bounds=MediaOverlayLayout.Calculate(VideoLayout.ActualWidth,VideoLayout.ActualHeight,audioOnly?440:560).Controls;
+  controlsPanel.SetGlass(store.Settings.MediaGlass&&!StartupRecovery.SafeMode);
+  controlsPanel.Place(VideoLayout,bounds.X,bounds.Y,bounds.Width,bounds.Height);
+ }
+ void StopControlsPanel()
+ {
+  if(controlsOwner!=null){controlsOwner.LocationChanged-=PositionControlsPanel;controlsOwner.StateChanged-=PositionControlsPanel;controlsOwner=null;}
+  controlsPanel?.Dispose();controlsPanel=null;
+ }
  void UpdateWheelRegion(object? sender,EventArgs e)
  {
   if(wheelInput==null)return;
@@ -431,7 +462,7 @@ public sealed partial class VideoViewer : UserControl, IDisposable
  void QueuePreferences(){preferencesTimer.Stop();preferencesTimer.Start();}
  public void Dispose()
  {
-  if(disposed)return;disposed=true;brightnessTimer.Stop();StopWheelInput();artworkCancel.Cancel();if(artworkTask==null)artworkCancel.Dispose();else _=artworkTask.ContinueWith(_=>artworkCancel.Dispose(),TaskScheduler.Default);AudioCover.Source=null;timer.Stop();preferencesTimer.Stop();SavePosition();plane?.Dispose();plane=null;Surface.Dispose();
+  if(disposed)return;disposed=true;brightnessTimer.Stop();StopControlsPanel();StopWheelInput();artworkCancel.Cancel();if(artworkTask==null)artworkCancel.Dispose();else _=artworkTask.ContinueWith(_=>artworkCancel.Dispose(),TaskScheduler.Default);AudioCover.Source=null;timer.Stop();preferencesTimer.Stop();SavePosition();plane?.Dispose();plane=null;Surface.Dispose();
   // Native Stop can block. Keep teardown away from the dispatcher and from the next first frame.
   _=Task.Run(async()=>
   {

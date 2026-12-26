@@ -45,6 +45,15 @@ try
  Check(new LibraryStore(brightnessPath).Settings.VideoBrightnessPercent==100,"Restaurar brilho padrão persiste em 100%");
  File.WriteAllText(Path.Combine(brightnessPath,"preferences.json"),"{\"VideoBrightnessPercent\":350}");
  Check(new LibraryStore(brightnessPath).Settings.VideoBrightnessPercent==200,"Brilho fora da faixa em disco é normalizado");
+ foreach(double windowWidth in new[]{640d,800,1280,1920})foreach(double windowHeight in new[]{300d,720})
+ {
+  var overlay=MediaOverlayLayout.Calculate(windowWidth,windowHeight);
+  var c=overlay.Controls;var info=overlay.Information;
+  Check(c.X>=0&&c.Y>=0&&c.X+c.Width<=windowWidth&&c.Y+c.Height<=windowHeight,"Controles flutuantes cabem na janela");
+  Check(info.X>=0&&info.Y>=0&&info.X+info.Width<=windowWidth&&info.Y+info.Height<=windowHeight,"Informações cabem na janela");
+  Check(info.X+info.Width<=c.X||info.Y+info.Height<=c.Y,"Informações não encobrem controles em janela estreita");
+  Check(Math.Abs(windowWidth-(c.X+c.Width)-12)<.001,"Painel acompanha canto inferior direito");
+ }
  var boostedStore=new LibraryStore(Path.Combine(root,"volume-boost"));boostedStore.Settings.VideoVolumePercent=175.5;boostedStore.Save();
  Check(new LibraryStore(Path.Combine(root,"volume-boost")).Settings.VideoVolumePercent==175.5,"Amplificação acima de 100% persiste ao reabrir");
  Check(PlaybackControls.LegacyVolume(50)==25,"Migração mantém volume anterior");
