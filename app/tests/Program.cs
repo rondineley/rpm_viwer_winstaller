@@ -65,6 +65,15 @@ try
  Check(backdrop==BackdropPolicy.Engine.LegacyAccent&&dwmCalls==0&&accentCalls==1,"Windows 10 não recebe atributo DWM exclusivo do Windows 11");
  Check(BackdropPolicy.Select(26100,()=>false,()=>false)==BackdropPolicy.Engine.None,"Rejeição dos dois mecanismos indica fundo sólido");
  Check(BackdropPolicy.Select(17000,()=>throw new Exception(),()=>throw new Exception())==BackdropPolicy.Engine.None,"Sistema antigo não recebe chamadas incompatíveis");
+ var latestAudioPath=Path.Combine(root,"latest-audio");
+ var audioA=new LibraryStore(latestAudioPath);var audioB=new LibraryStore(latestAudioPath);
+ audioA.Settings.VideoVolumePercent=183.4;audioA.Settings.VideoMuted=true;audioA.Save();audioB.RefreshAudioPreferences();
+ Check(audioB.Settings.VideoVolumePercent==183.4&&audioB.Settings.VideoMuted,"Nova abertura relê último volume e silêncio de outra janela");
+ audioB.Settings.VideoVolumePercent=33.3;audioA.Settings.VideoVolumePercent=88.8;audioA.Save();audioB.RefreshAudioPreferences();
+ Check(audioB.Settings.VideoVolumePercent==33.3,"Releitura não descarta volume ainda pendente da própria janela");
+ audioB.Save();Check(new LibraryStore(latestAudioPath).Settings.VideoVolumePercent==33.3,"Último ajuste permanece salvo após fechar/reabrir");
+ audioA.RefreshAudioPreferences();audioA.Settings.VideoLoop=false;audioA.Save();
+ Check(new LibraryStore(latestAudioPath).Settings.VideoVolumePercent==33.3,"Atualizar preferências de áudio não regrava valor antigo na próxima alteração");
  var boostedStore=new LibraryStore(Path.Combine(root,"volume-boost"));boostedStore.Settings.VideoVolumePercent=175.5;boostedStore.Save();
  Check(new LibraryStore(Path.Combine(root,"volume-boost")).Settings.VideoVolumePercent==175.5,"Amplificação acima de 100% persiste ao reabrir");
  Check(PlaybackControls.LegacyVolume(50)==25,"Migração mantém volume anterior");

@@ -78,6 +78,30 @@ public sealed class LibraryStore
   if(!new[]{.5,.75,1,1.25,1.5,2}.Contains(Settings.VideoRate))Settings.VideoRate=1;
   Settings.TextFontSize=double.IsFinite(Settings.TextFontSize)?Math.Clamp(Settings.TextFontSize,9,32):14;
  }
+ public void RefreshAudioPreferences()
+ {
+  lock(gate)
+  {
+   try
+   {
+    if(!File.Exists(settingsPath)||new FileInfo(settingsPath).Length>8*1024*1024)return;
+    var before=JsonSerializer.Deserialize<Preferences>(baseline)??new();
+    // Never replace a level that this viewer has changed but has not saved yet.
+    if(Settings.VideoVolumePercent!=before.VideoVolumePercent||Settings.VideoVolume!=before.VideoVolume||Settings.VideoMuted!=before.VideoMuted)return;
+    var disk=JsonSerializer.Deserialize<Preferences>(File.ReadAllText(settingsPath));if(disk==null)return;
+    Settings.VideoVolume=double.IsFinite(disk.VideoVolume)?Math.Clamp(disk.VideoVolume,0,100):50;
+    Settings.VideoVolumePercent=disk.VideoVolumePercent is {} value?PlaybackControls.Volume(value):null;
+    Settings.VideoMuted=disk.VideoMuted;
+    var snapshot=JsonNode.Parse(baseline)!.AsObject();
+    snapshot[nameof(Preferences.VideoVolume)]=Settings.VideoVolume;
+    snapshot[nameof(Preferences.VideoVolumePercent)]=Settings.VideoVolumePercent;
+    snapshot[nameof(Preferences.VideoMuted)]=Settings.VideoMuted;
+    baseline=snapshot.ToJsonString();
+   }
+   catch(Exception ex)when(ex is IOException or UnauthorizedAccessException or JsonException)
+   {AppLog.Write("Não foi possível reler o volume; mantendo o nível da sessão.",ex);}
+  }
+ }
  public bool Save()
  {
   lock(gate)

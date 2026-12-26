@@ -8,15 +8,15 @@ O RPM Viewer é um visualizador local para Windows 10 e 11 (64 bits). A interfac
 
 **[Baixar RPM Viewer 0.10.9 para Windows x64](https://github.com/rondineley/rpm_viwer_winstaller/releases/download/v0.10.9/RPMViewer-0.10.9-Setup-x64.exe)** · [Notas da versão e código-fonte](https://github.com/rondineley/rpm_viwer_winstaller/releases/tag/v0.10.9)
 
-## Atualização 0.10.26 — transparência no Windows 11
+## Atualização 0.10.27 — controles sem fundo e último volume
 
-[**Baixar atualizador 0.10.26 x64**](https://github.com/rondineley/rpm_viwer_winstaller/raw/refs/heads/main/updates/v0.10.26/RPMViewer-0.10.26-Atualizar-x64.exe) · [Código](app/) · [Histórico](CHANGELOG.md) · [Notas](app/docs/ATUALIZACAO-0.10.26.md) · [Testes](app/docs/TESTES-0.10.26.md)
+[**Baixar atualizador 0.10.27 x64**](https://github.com/rondineley/rpm_viwer_winstaller/raw/refs/heads/main/updates/v0.10.27/RPMViewer-0.10.27-Atualizar-x64.exe) · [Código](app/) · [Histórico](CHANGELOG.md) · [Notas](app/docs/ATUALIZACAO-0.10.27.md) · [Testes](app/docs/TESTES-0.10.27.md)
 
-Prioriza Desktop Acrylic via DWM no Windows 11 22H2 ou posterior e reduz a camada escura duplicada. Reaplica o fundo quando o sistema altera tema/composição e oferece diagnóstico por janela e reaplicação no menu. Respeita a opção Efeitos de transparência do Windows.
+Controles sem faixa de fundo, com ícones/tempos claros e sombra de contraste. Vídeos restauram o último volume salvo; melhora gravação ao trocar rapidamente de mídia, inclusive vídeos da Internet. Mantém brilho, zoom e dados da mídia.
 
-Exige base completa 0.10.0 a 0.10.25. Para instalação nova, use o Setup 0.10.9 acima e depois este atualizador. Feche o programa antes de atualizar.
+Exige base completa 0.10.0 a 0.10.26. Para instalação nova, use o Setup 0.10.9 acima e depois este atualizador. Feche o programa antes de atualizar.
 
-Compilação e 10103 verificações automatizadas passaram. Efeito visual, migração e instalação no Windows pendentes. Pacote em `updates/v0.10.26/`, sem nova GitHub Release. [Versões anteriores](updates/). Processo em [AGENTS.md](AGENTS.md).
+Compilação e 10107 verificações automatizadas passaram. Visual, áudio e instalação no Windows pendentes. Pacote em `updates/v0.10.27/`, sem nova GitHub Release. [Versões anteriores](updates/). Processo em [AGENTS.md](AGENTS.md).
 
 ## Prévias da interface
 

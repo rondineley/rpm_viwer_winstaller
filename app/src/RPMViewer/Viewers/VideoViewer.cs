@@ -40,7 +40,7 @@ public sealed partial class VideoViewer : UserControl, IDisposable
  public event Action? ReconnectRequested;
  public VideoViewer(string file,LibraryStore library,CancellationToken cancellation=default,bool internet=false)
  {
-  path=file;store=library;token=cancellation;network=internet;audioOnly=FileKinds.Kind(network?new Uri(file).AbsolutePath:file)=="Áudios";InitializeComponent();
+  path=file;store=library;token=cancellation;network=internet;audioOnly=FileKinds.Kind(network?new Uri(file).AbsolutePath:file)=="Áudios";store.RefreshAudioPreferences();InitializeComponent();
   if(audioOnly){AudioLabel.Visibility=Visibility.Visible;Surface.Visibility=Visibility.Collapsed;}
   PreviousMediaButton.Visibility=NextMediaButton.Visibility=network?Visibility.Collapsed:Visibility.Visible;
   loop=store.Settings.VideoLoop;VolumeSlider.Value=store.Settings.VideoVolumePercent??PlaybackControls.LegacyVolume(store.Settings.VideoVolume);
@@ -60,6 +60,9 @@ public sealed partial class VideoViewer : UserControl, IDisposable
   SeekSlider.AddHandler(Thumb.DragStartedEvent,new DragStartedEventHandler((_,_)=>moving=true));
   SeekSlider.AddHandler(Thumb.DragCompletedEvent,new DragCompletedEventHandler((_,_)=>{moving=false;ApplySeek();}));
   SeekSlider.ValueChanged+=(_,_)=>{if(!updating&&!moving)ApplySeek();};
+  VolumeSlider.AddHandler(Thumb.DragCompletedEvent,new DragCompletedEventHandler((_,_)=>FlushPreferences()));
+  VolumeSlider.PreviewMouseLeftButtonUp+=(_,_)=>FlushPreferences();
+  VolumeSlider.PreviewKeyUp+=(_,_)=>FlushPreferences();
   VolumeSlider.ValueChanged+=(_,_)=>{if(disposed)return;store.Settings.VideoVolumePercent=PlaybackControls.Volume(VolumeSlider.Value);store.Settings.VideoVolume=Math.Sqrt(Math.Min(VolumeSlider.Value,100)/100)*100;ApplyVolume();UpdateVolumeLabel();QueuePreferences();};
   VideoViewport.SizeChanged+=(_,_)=>{zoom.Stop();FitVideo();};
   Loaded+=Load;Loaded+=(_,_)=>{StartWheelInput();StartControlsPanel();};timer.Tick+=Tick;
@@ -340,7 +343,7 @@ public sealed partial class VideoViewer : UserControl, IDisposable
   if(ControlsSurface.Parent is Panel parent)parent.Children.Remove(ControlsSurface);
   VolumePercent.SetBinding(TextBlock.TextProperty,new System.Windows.Data.Binding("Value"){Source=VolumeSlider,StringFormat="{0:0.#}%"});
   BrightnessPercent.SetBinding(TextBlock.TextProperty,new System.Windows.Data.Binding("Value"){Source=BrightnessSlider,StringFormat="{0:0.#}%"});
-  controlsPanel=new MediaFloatingPanel(controlsOwner,ControlsSurface,keys:(sender,e)=>{if(controlsOwner is MainWindow main)main.MediaKeys(sender,e);});
+  controlsPanel=new MediaFloatingPanel(controlsOwner,ControlsSurface,keys:(sender,e)=>{if(controlsOwner is MainWindow main)main.MediaKeys(sender,e);},clear:true);
   ControlsSurface.Visibility=Visibility.Visible;
   controlsOwner.LocationChanged+=PositionControlsPanel;controlsOwner.StateChanged+=PositionControlsPanel;
   PositionControlsPanel(null,EventArgs.Empty);
@@ -458,7 +461,8 @@ public sealed partial class VideoViewer : UserControl, IDisposable
  public void SeekRelative(int seconds){if(!disposed&&player!=null&&player.IsSeekable){finished=false;player.Time=Math.Clamp(player.Time+seconds*1000L,0,Math.Max(0,player.Length));}}
  public async void Toggle(){if(disposed||player==null||restarting)return;if(finished){try{await RestartAsync();}catch(Exception ex){if(!disposed){PlaybackStatus.Text=ex.Message;PlaybackStatus.Visibility=Visibility.Visible;}}}else if(player.IsPlaying)player.Pause();else player.SetPause(false);}
  public void Pause(){if(!disposed&&player?.IsPlaying==true)player.Pause();}
- void SavePosition(){if(network)return;if(restored||last>0||finished)store.Settings.Positions[path]=last;try{store.Save();}catch(System.IO.IOException){}catch(UnauthorizedAccessException){}}
+ void SavePosition(){if(!network&&(restored||last>0||finished))store.Settings.Positions[path]=last;try{store.Save();}catch(System.IO.IOException){}catch(UnauthorizedAccessException){}}
+ void FlushPreferences(){if(disposed)return;preferencesTimer.Stop();store.Save();}
  void QueuePreferences(){preferencesTimer.Stop();preferencesTimer.Start();}
  public void Dispose()
  {
