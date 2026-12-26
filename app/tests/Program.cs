@@ -54,6 +54,17 @@ try
   Check(info.X+info.Width<=c.X||info.Y+info.Height<=c.Y,"Informações não encobrem controles em janela estreita");
   Check(Math.Abs(windowWidth-(c.X+c.Width)-12)<.001,"Painel acompanha canto inferior direito");
  }
+ Check(BackdropPolicy.TintOpacity(false,.64)==.64,"Windows 10 preserva intensidade de vidro existente");
+ Check(BackdropPolicy.TintOpacity(true,.64)<.25&&BackdropPolicy.TintOpacity(true,.45)<BackdropPolicy.TintOpacity(true,.78),"Acrílico não recebe uma segunda camada excessivamente escura");
+ int dwmCalls=0,accentCalls=0;
+ var backdrop=BackdropPolicy.Select(26100,()=>{dwmCalls++;return true;},()=>{accentCalls++;return true;});
+ Check(backdrop==BackdropPolicy.Engine.DwmAcrylic&&dwmCalls==1&&accentCalls==0,"Windows 11 prefere DWM mesmo quando método antigo retornaria sucesso");
+ dwmCalls=accentCalls=0;backdrop=BackdropPolicy.Select(22621,()=>{dwmCalls++;return false;},()=>{accentCalls++;return true;});
+ Check(backdrop==BackdropPolicy.Engine.LegacyAccent&&dwmCalls==1&&accentCalls==1,"Falha no DWM tenta compatibilidade sem interromper janela");
+ dwmCalls=accentCalls=0;backdrop=BackdropPolicy.Select(19045,()=>{dwmCalls++;return true;},()=>{accentCalls++;return true;});
+ Check(backdrop==BackdropPolicy.Engine.LegacyAccent&&dwmCalls==0&&accentCalls==1,"Windows 10 não recebe atributo DWM exclusivo do Windows 11");
+ Check(BackdropPolicy.Select(26100,()=>false,()=>false)==BackdropPolicy.Engine.None,"Rejeição dos dois mecanismos indica fundo sólido");
+ Check(BackdropPolicy.Select(17000,()=>throw new Exception(),()=>throw new Exception())==BackdropPolicy.Engine.None,"Sistema antigo não recebe chamadas incompatíveis");
  var boostedStore=new LibraryStore(Path.Combine(root,"volume-boost"));boostedStore.Settings.VideoVolumePercent=175.5;boostedStore.Save();
  Check(new LibraryStore(Path.Combine(root,"volume-boost")).Settings.VideoVolumePercent==175.5,"Amplificação acima de 100% persiste ao reabrir");
  Check(PlaybackControls.LegacyVolume(50)==25,"Migração mantém volume anterior");

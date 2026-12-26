@@ -8,15 +8,15 @@ O RPM Viewer é um visualizador local para Windows 10 e 11 (64 bits). A interfac
 
 **[Baixar RPM Viewer 0.10.9 para Windows x64](https://github.com/rondineley/rpm_viwer_winstaller/releases/download/v0.10.9/RPMViewer-0.10.9-Setup-x64.exe)** · [Notas da versão e código-fonte](https://github.com/rondineley/rpm_viwer_winstaller/releases/tag/v0.10.9)
 
-## Atualização 0.10.25 — painel de mídia refinado
+## Atualização 0.10.26 — transparência no Windows 11
 
-[**Baixar atualizador 0.10.25 x64**](https://github.com/rondineley/rpm_viwer_winstaller/raw/refs/heads/main/updates/v0.10.25/RPMViewer-0.10.25-Atualizar-x64.exe) · [Código](app/) · [Histórico](CHANGELOG.md) · [Notas](app/docs/ATUALIZACAO-0.10.25.md) · [Testes](app/docs/TESTES-0.10.25.md)
+[**Baixar atualizador 0.10.26 x64**](https://github.com/rondineley/rpm_viwer_winstaller/raw/refs/heads/main/updates/v0.10.26/RPMViewer-0.10.26-Atualizar-x64.exe) · [Código](app/) · [Histórico](CHANGELOG.md) · [Notas](app/docs/ATUALIZACAO-0.10.26.md) · [Testes](app/docs/TESTES-0.10.26.md)
 
-Barra em uma linha de 48 px, botão circular de reprodução em destaque, controles alinhados e fundo translúcido mais escuro. Contorno removido e cantos recortados também na janela nativa. Mantém painel sobre o vídeo, informações à esquerda e volume/brilho até 200%.
+Prioriza Desktop Acrylic via DWM no Windows 11 22H2 ou posterior e reduz a camada escura duplicada. Reaplica o fundo quando o sistema altera tema/composição e oferece diagnóstico por janela e reaplicação no menu. Respeita a opção Efeitos de transparência do Windows.
 
-Exige base completa 0.10.0 a 0.10.24. Para instalação nova, use o Setup 0.10.9 acima e depois este atualizador. Feche o programa antes de atualizar.
+Exige base completa 0.10.0 a 0.10.25. Para instalação nova, use o Setup 0.10.9 acima e depois este atualizador. Feche o programa antes de atualizar.
 
-Compilação e 10096 verificações automatizadas passaram. Aparência, desfoque e instalação no Windows pendentes. Pacote em `updates/v0.10.25/`, sem nova GitHub Release. [Versões anteriores](updates/). Processo em [AGENTS.md](AGENTS.md).
+Compilação e 10103 verificações automatizadas passaram. Efeito visual, migração e instalação no Windows pendentes. Pacote em `updates/v0.10.26/`, sem nova GitHub Release. [Versões anteriores](updates/). Processo em [AGENTS.md](AGENTS.md).
 
 ## Prévias da interface
 

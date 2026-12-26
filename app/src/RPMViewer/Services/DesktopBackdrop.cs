@@ -7,17 +7,50 @@ using Microsoft.Win32;
 namespace RPMViewer.Services;
 
 /// <summary>Native blur with a solid fallback. Accent-policy values are a compatibility
-/// interface, not a guaranteed Windows contract; documented DWM Acrylic is the fallback.</summary>
+/// interface, not a guaranteed Windows contract. Windows 11 prefers documented DWM Acrylic.</summary>
 public static class DesktopBackdrop
 {
  [StructLayout(LayoutKind.Sequential)] struct Margins {public int Left,Right,Top,Bottom;public Margins(int value){Left=Right=Top=Bottom=value;}}
  [StructLayout(LayoutKind.Sequential)] struct Accent {public int State,Flags;public uint Color;public int Animation;}
  [StructLayout(LayoutKind.Sequential)] struct CompositionData {public int Attribute;public nint Data;public nuint Size;}
+ [DllImport("dwmapi.dll")] static extern int DwmGetWindowAttribute(nint window,int attribute,out int value,int size);
  [DllImport("dwmapi.dll")] static extern int DwmSetWindowAttribute(nint window,int attribute,ref int value,int size);
  [DllImport("dwmapi.dll")] static extern int DwmExtendFrameIntoClientArea(nint window,ref Margins margins);
  [DllImport("dwmapi.dll")] static extern int DwmIsCompositionEnabled([MarshalAs(UnmanagedType.Bool)] out bool enabled);
  [DllImport("user32.dll")] [return:MarshalAs(UnmanagedType.Bool)] static extern bool SetWindowCompositionAttribute(nint window,ref CompositionData data);
  static readonly Dictionary<nint,string> active=new();
+ static readonly Dictionary<nint,string> reports=new();
+ static readonly HashSet<nint> systemAcrylic=new();
+ public static bool UsesSystemAcrylic(Window window)=>systemAcrylic.Contains(new WindowInteropHelper(window).Handle);
+ public static string Describe(Window window)=>reports.TryGetValue(new WindowInteropHelper(window).Handle,out var report)?report:Status;
+ static bool Report(nint handle,string report,bool success){reports[handle]=Status=report;return success;}
+ public static void Watch(Window window,Action refresh)
+ {
+  var source=HwndSource.FromHwnd(new WindowInteropHelper(window).Handle);if(source==null)return;
+  bool queued=false,closed=false;var watchedHandle=source.Handle;
+  nint Hook(nint hwnd,int message,nint wParam,nint lParam,ref bool handled)
+  {
+   if(!closed&&!queued&&(message is 0x031E or 0x031A or 0x001A))
+   {
+    queued=true;
+    window.Dispatcher.BeginInvoke(System.Windows.Threading.DispatcherPriority.ContextIdle,new Action(()=>{queued=false;if(!closed)refresh();}));
+   }
+   return 0;
+  }
+  source.AddHook(Hook);
+  window.Closed+=(_,_)=>{closed=true;reports.Remove(watchedHandle);systemAcrylic.Remove(watchedHandle);try{source.RemoveHook(Hook);}catch(ObjectDisposedException){}};
+ }
+ static bool SetDwmAcrylic(nint handle)
+ {
+  SetAccent(handle,false);
+  int material=3; // DWMSBT_TRANSIENTWINDOW: Desktop Acrylic, not opaque Mica.
+  return DwmSetWindowAttribute(handle,38,ref material,sizeof(int))==0&&DwmGetWindowAttribute(handle,38,out var selected,sizeof(int))==0&&selected==material;
+ }
+ static bool SetLegacy(nint handle)
+ {
+  int none=1;DwmSetWindowAttribute(handle,38,ref none,sizeof(int));
+  return SetAccent(handle,true);
+ }
  public static void ApplyCorners(Window window)
  {
   if(!OperatingSystem.IsWindowsVersionAtLeast(10,0,22000))return;
@@ -41,6 +74,7 @@ public static class DesktopBackdrop
  }
  static void Reset(Window window,nint handle)
  {
+  systemAcrylic.Remove(handle);
   if(!active.Remove(handle))return;
   try
   {
@@ -53,34 +87,33 @@ public static class DesktopBackdrop
  }
  public static bool Apply(Window window,bool enabled,bool refresh=false)
  {
-  var handle=new WindowInteropHelper(window).Handle;if(handle==0){Status="Aguardando a janela.";return false;}
-  if(!enabled){Reset(window,handle);Status="Fundo sólido: opção desativada ou conteúdo sem efeito de vidro.";return false;}
-  if(!OperatingSystem.IsWindowsVersionAtLeast(10,0,17763)){Reset(window,handle);Status="Fundo sólido: esta versão do Windows não é compatível.";return false;}
+  var handle=new WindowInteropHelper(window).Handle;if(handle==0){return Report(handle,"Aguardando a janela.",false);}
+  if(!enabled){Reset(window,handle);return Report(handle,"Fundo sólido: opção desativada ou conteúdo sem efeito de vidro.",false);}
+  if(!OperatingSystem.IsWindowsVersionAtLeast(10,0,17763)){Reset(window,handle);return Report(handle,"Fundo sólido: esta versão do Windows não é compatível.",false);}
   try
   {
    var raw=Registry.GetValue(@"HKEY_CURRENT_USER\Software\Microsoft\Windows\CurrentVersion\Themes\Personalize","EnableTransparency",1);
    if(SystemParameters.HighContrast||raw is int preference&&preference==0)
-   {Reset(window,handle);Status=SystemParameters.HighContrast?"Fundo sólido: alto contraste ativado.":"Fundo sólido: efeitos de transparência desativados nas configurações do Windows.";return false;}
-   if(DwmIsCompositionEnabled(out bool composition)!=0||!composition){Reset(window,handle);Status="Fundo sólido: composição do Windows indisponível.";return false;}
-   if(!refresh&&active.TryGetValue(handle,out var current)){Status=current;return true;}
+   {Reset(window,handle);return Report(handle,SystemParameters.HighContrast?"Fundo sólido: alto contraste ativado.":"Fundo sólido: ative Efeitos de transparência em Configurações → Personalização → Cores do Windows.",false);}
+   if(DwmIsCompositionEnabled(out bool composition)!=0||!composition){Reset(window,handle);return Report(handle,"Fundo sólido: composição do Windows indisponível.",false);}
+   if(!refresh&&active.TryGetValue(handle,out var current)){return Report(handle,current,true);}
    // Register the attempt before native changes, so partial failure is also rolled back.
    active[handle]="Preparando desfoque.";
    int none=1;DwmSetWindowAttribute(handle,38,ref none,sizeof(int));
    int dark=1;DwmSetWindowAttribute(handle,20,ref dark,sizeof(int));
    var chrome=WindowChrome.GetWindowChrome(window);if(chrome!=null)chrome.GlassFrameThickness=new Thickness(-1);
    var source=HwndSource.FromHwnd(handle);if(source?.CompositionTarget!=null)source.CompositionTarget.BackgroundColor=Colors.Transparent;
-   var margins=new Margins(-1);if(DwmExtendFrameIntoClientArea(handle,ref margins)!=0){Reset(window,handle);Status="Fundo sólido: não foi possível preparar a superfície transparente.";return false;}
-   string mode;
-   if(SetAccent(handle,true))mode="Desfoque nativo solicitado: composição de vidro com baixa opacidade.";
-   else
-   {
-    int material=3;
-    if(!OperatingSystem.IsWindowsVersionAtLeast(10,0,22621)||DwmSetWindowAttribute(handle,38,ref material,sizeof(int))!=0)
-    {Reset(window,handle);Status="Fundo sólido: o Windows recusou os mecanismos de desfoque.";return false;}
-    mode="Desfoque nativo solicitado: Desktop Acrylic (alternativa do Windows).";
-   }
-   active[handle]=Status=mode;return true;
+   var margins=new Margins(-1);if(DwmExtendFrameIntoClientArea(handle,ref margins)!=0){Reset(window,handle);return Report(handle,"Fundo sólido: não foi possível preparar a superfície transparente.",false);}
+   var engine=BackdropPolicy.Select(Environment.OSVersion.Version.Build,()=>SetDwmAcrylic(handle),()=>SetLegacy(handle));
+   if(engine==BackdropPolicy.Engine.None)
+   {Reset(window,handle);return Report(handle,"Fundo sólido: o Windows recusou os mecanismos de desfoque.",false);}
+   if(engine==BackdropPolicy.Engine.DwmAcrylic)systemAcrylic.Add(handle);else systemAcrylic.Remove(handle);
+   string mode=engine==BackdropPolicy.Engine.DwmAcrylic
+    ?"Windows 11: Desktop Acrylic solicitado via DWM (atributo de material conferido)."
+    :"Desfoque solicitado pelo método de compatibilidade Accent.";
+   active[handle]=mode;
+   return Report(handle,mode+" O resultado visual depende do compositor e das preferências do sistema.",true);
   }
-  catch(Exception ex)when(ex is not OutOfMemoryException){AppLog.Write("Efeito indisponível; usando fundo sólido.",ex);Reset(window,handle);Status="Fundo sólido: falha ao configurar a composição. Consulte o registro do aplicativo.";return false;}
+  catch(Exception ex)when(ex is not OutOfMemoryException){AppLog.Write("Efeito indisponível; usando fundo sólido.",ex);Reset(window,handle);return Report(handle,"Fundo sólido: falha ao configurar a composição. Consulte o registro do aplicativo.",false);}
  }
 }

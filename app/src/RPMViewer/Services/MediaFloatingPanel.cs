@@ -26,6 +26,7 @@ internal sealed class MediaFloatingPanel : IDisposable
    MediaCaptionInput.Attach(window);
    var hwnd=new WindowInteropHelper(window).Handle;
    SetWindowLongPtr(hwnd,-20,GetWindowLongPtr(hwnd,-20)|(nint)(0x08000000|(passive?0x20:0)));
+   if(!passive)DesktopBackdrop.Watch(window,()=>{appliedGlass=null;ApplyGlass();});
    ApplyGlass();
   };
   window.Closed+=(_,_)=>{closed=true;if(!passive)DesktopBackdrop.Apply(window,false);};
@@ -35,8 +36,8 @@ internal sealed class MediaFloatingPanel : IDisposable
  {
   if(closed||passive||new WindowInteropHelper(window).Handle==0||appliedGlass==glass)return;
   appliedGlass=glass;
-  bool blur=DesktopBackdrop.Apply(window,glass);
-  window.Background=new SolidColorBrush(blur?Color.FromArgb(156,12,13,18):Color.FromRgb(15,16,19));
+  bool blur=DesktopBackdrop.Apply(window,glass,true);
+  window.Background=new SolidColorBrush(blur?Color.FromArgb((byte)(DesktopBackdrop.UsesSystemAcrylic(window)?90:156),12,13,18):Color.FromRgb(15,16,19));
   DesktopBackdrop.ApplyCorners(window);
  }
  public void Place(FrameworkElement anchor,double left,double top,double width,double height)
