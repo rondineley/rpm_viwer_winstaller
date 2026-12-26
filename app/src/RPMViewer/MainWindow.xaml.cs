@@ -318,7 +318,7 @@ public partial class MainWindow : Window
   if(mediaInformation==null)return;
   if(closing||!HasMediaInformation||!IsVisible||ViewerHost.ActualWidth<=0||ViewerHost.ActualHeight<=0||WindowState==WindowState.Minimized){mediaInformation.Hide();return;}
   bool video=viewer is VideoViewer;
-  var bounds=MediaOverlayLayout.Calculate(ViewerHost.ActualWidth,ViewerHost.ActualHeight,video?560:400,video?64:44).Information;
+  var bounds=MediaOverlayLayout.Calculate(ViewerHost.ActualWidth,ViewerHost.ActualHeight,video?600:400,video?48:44).Information;
   mediaInformation.Place(ViewerHost,bounds.X,bounds.Y,bounds.Width,bounds.Height);
  }
  void ShowError(string message,string path)

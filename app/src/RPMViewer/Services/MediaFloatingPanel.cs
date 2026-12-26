@@ -13,6 +13,7 @@ internal sealed class MediaFloatingPanel : IDisposable
  readonly bool passive;
  bool closed,glass,positioning;
  bool? appliedGlass;
+ (int Width,int Height,int Radius)? roundedRegion;
  public MediaFloatingPanel(Window owner,FrameworkElement content,bool passive=false,KeyEventHandler? keys=null)
  {
   this.passive=passive;
@@ -35,7 +36,7 @@ internal sealed class MediaFloatingPanel : IDisposable
   if(closed||passive||new WindowInteropHelper(window).Handle==0||appliedGlass==glass)return;
   appliedGlass=glass;
   bool blur=DesktopBackdrop.Apply(window,glass);
-  window.Background=new SolidColorBrush(blur?Color.FromArgb(70,8,9,11):Color.FromRgb(15,16,19));
+  window.Background=new SolidColorBrush(blur?Color.FromArgb(156,12,13,18):Color.FromRgb(15,16,19));
   DesktopBackdrop.ApplyCorners(window);
  }
  public void Place(FrameworkElement anchor,double left,double top,double width,double height)
@@ -51,11 +52,27 @@ internal sealed class MediaFloatingPanel : IDisposable
   if(Math.Abs(window.Width-width)>.1)window.Width=Math.Max(1,width);
   if(Math.Abs(window.Height-height)>.1)window.Height=Math.Max(1,height);
   if(!window.IsVisible)window.Show();
+  RoundPanel();
   }
   finally{positioning=false;}
  }
+ void RoundPanel()
+ {
+  if(passive||closed)return;
+  var dpi=VisualTreeHelper.GetDpi(window);
+  var size=((int)Math.Round(window.ActualWidth*dpi.DpiScaleX),(int)Math.Round(window.ActualHeight*dpi.DpiScaleY),(int)Math.Round(32*dpi.DpiScaleX));
+  if(size==roundedRegion||size.Item1<=0||size.Item2<=0)return;
+  var region=CreateRoundRectRgn(0,0,size.Item1+1,size.Item2+1,size.Item3,size.Item3);
+  if(region==0)return;
+  // SetWindowRgn transfers ownership only on success; never delete a transferred region.
+  if(SetWindowRgn(new WindowInteropHelper(window).Handle,region,true)==0)DeleteObject(region);
+  else roundedRegion=size;
+ }
  public void Hide(){if(!closed&&window.IsVisible)window.Hide();}
  public void Dispose(){if(!closed){window.Content=null;window.Close();}}
+ [DllImport("gdi32.dll")] static extern nint CreateRoundRectRgn(int left,int top,int right,int bottom,int ellipseWidth,int ellipseHeight);
+ [DllImport("user32.dll")] static extern int SetWindowRgn(nint hwnd,nint region,[MarshalAs(UnmanagedType.Bool)] bool redraw);
+ [DllImport("gdi32.dll")] [return:MarshalAs(UnmanagedType.Bool)] static extern bool DeleteObject(nint handle);
  [DllImport("user32.dll",EntryPoint="GetWindowLongPtrW")] static extern nint GetWindowLongPtr(nint hwnd,int index);
  [DllImport("user32.dll",EntryPoint="SetWindowLongPtrW")] static extern nint SetWindowLongPtr(nint hwnd,int index,nint value);
 }

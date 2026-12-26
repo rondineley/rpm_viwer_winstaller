@@ -4,6 +4,7 @@ As versões abaixo foram preparadas neste atendimento. A aparência e a instala�
 
 | Versão | Alterações | Validação registrada |
 | --- | --- | --- |
+| 0.10.25 | Painel em uma linha de 48 px, reprodução em destaque, tintura mais escura e recorte nativo arredondado | Compilação e 10096 verificações; aparência/desfoque e instalação Windows pendentes |
 | 0.10.24 | Painel flutuante no canto direito sem faixa reservada, desfoque nativo com alternativa escura e informações de mídia à esquerda | Compilação e 10096 verificações; composição/visual e instalação Windows pendentes |
 | 0.10.23 | Brilho de vídeo 0–200%, ícone restaura 100%, ajuste fino e preferência salva; filtro nativo preserva originais | Compilação e 10064 verificações; brilho visual e instalação Windows pendentes |
 | 0.10.22 | Arraste por sequência de eventos sem consulta assíncrona de botão; zoom com escala logarítmica animada e posição derivada da âncora | Compilação e 10055 verificações; arraste/suavidade e instalação Windows pendentes |

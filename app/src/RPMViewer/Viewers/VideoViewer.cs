@@ -45,7 +45,7 @@ public sealed partial class VideoViewer : UserControl, IDisposable
   PreviousMediaButton.Visibility=NextMediaButton.Visibility=network?Visibility.Collapsed:Visibility.Visible;
   loop=store.Settings.VideoLoop;VolumeSlider.Value=store.Settings.VideoVolumePercent??PlaybackControls.LegacyVolume(store.Settings.VideoVolume);
   BrightnessSlider.Value=store.Settings.VideoBrightnessPercent;
-  if(audioOnly){BrightnessButton.Visibility=BrightnessControl.Visibility=Visibility.Collapsed;BrightnessIconColumn.Width=BrightnessValueColumn.Width=new GridLength(0);ControlsSurface.MaxWidth=440;}
+  if(audioOnly){BrightnessButton.Visibility=BrightnessControl.Visibility=Visibility.Collapsed;BrightnessIconColumn.Width=BrightnessValueColumn.Width=new GridLength(0);}
   UpdateBrightnessLabel();
   brightnessTimer.Tick+=(_,_)=>{brightnessTimer.Stop();ApplyBrightness();};
   BrightnessSlider.ValueChanged+=(_,_)=>
@@ -216,7 +216,7 @@ public sealed partial class VideoViewer : UserControl, IDisposable
   if(!moving&&!SeekSlider.IsMouseCaptureWithin){updating=true;SeekSlider.Value=Math.Clamp(player.Position,0,1);updating=false;}
   SeekSlider.IsEnabled=player.IsSeekable&&length>0;
   if(!finished)last=position;
-  ElapsedText.Text=FormatTime(moving?(long)(SeekSlider.Value*length):position);DurationText.Text=network&&length<=0?"TRANSMISSÃO":FormatTime(length);
+  ElapsedText.Text=FormatTime(moving?(long)(SeekSlider.Value*length):position);DurationText.Text=network&&length<=0?"AO VIVO":FormatTime(length);
   SeekSlider.ToolTip=$"{FormatTime((long)(SeekSlider.Value*length))} / {FormatTime(length)}";
   UpdatePlayIcon(player.IsPlaying);MuteButton.ToolTip=player.Mute?"Ativar áudio":"Silenciar";
   MuteGlyph.Data=player.Mute?MutedShape:SoundShape;
@@ -349,7 +349,7 @@ public sealed partial class VideoViewer : UserControl, IDisposable
  {
   if(controlsPanel==null)return;
   if(disposed||!IsLoaded||!IsVisible||VideoLayout.ActualWidth<=0||VideoLayout.ActualHeight<=0||controlsOwner?.WindowState==WindowState.Minimized){controlsPanel.Hide();return;}
-  var bounds=MediaOverlayLayout.Calculate(VideoLayout.ActualWidth,VideoLayout.ActualHeight,audioOnly?440:560).Controls;
+  var bounds=MediaOverlayLayout.Calculate(VideoLayout.ActualWidth,VideoLayout.ActualHeight,audioOnly?520:600).Controls;
   controlsPanel.SetGlass(store.Settings.MediaGlass&&!StartupRecovery.SafeMode);
   controlsPanel.Place(VideoLayout,bounds.X,bounds.Y,bounds.Width,bounds.Height);
  }
