@@ -21,6 +21,6 @@ public partial class App : Application
   window.Show();
 
   }
-  catch(Exception ex){AppLog.Write("Falha na criação ou exibição da janela.",ex);MessageBox.Show("Não foi possível iniciar o RPM Viewer.\n\n"+ex.GetBaseException().Message+"\n\nRegistro local: "+AppLog.PathName,"RPM Viewer");Shutdown(1);}
+  catch(Exception ex){StartupRecovery.Complete();AppLog.Write("Falha na criação ou exibição da janela.",ex);MessageBox.Show("Não foi possível iniciar o RPM Viewer.\n\n"+ex.GetBaseException().Message+"\n\nRegistro local: "+AppLog.PathName,"RPM Viewer");Shutdown(1);}
  }
 }

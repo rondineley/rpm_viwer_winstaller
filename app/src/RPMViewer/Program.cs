@@ -11,12 +11,13 @@ public static class Program
   var arguments=Environment.GetCommandLineArgs().Skip(1).ToArray();
   if(arguments.FirstOrDefault()=="--webview-ready")return IsWebViewReady()?0:1;
   if(arguments.FirstOrDefault()=="--thumbnail"){try{return ThumbnailWorker.Run(arguments);}catch{return 1;}}
-  AppLog.Write($"Iniciando RPM Viewer 0.10.1; SO={Environment.OSVersion}; arquitetura={RuntimeInformation.ProcessArchitecture}");
+  AppLog.Write($"Iniciando RPM Viewer {typeof(Program).Assembly.GetName().Version}; SO={Environment.OSVersion}; arquitetura={RuntimeInformation.ProcessArchitecture}");
   AppDomain.CurrentDomain.UnhandledException+=(_,e)=>AppLog.Write("Falha não tratada.",e.ExceptionObject as Exception);
   TaskScheduler.UnobservedTaskException+=(_,e)=>{AppLog.Write("Falha em tarefa de segundo plano.",e.Exception);e.SetObserved();};
   try{StartupRecovery.Begin();return RunApplication();}
   catch(Exception ex)
   {
+   StartupRecovery.Complete();
    AppLog.Write("Falha antes de exibir a janela.",ex);
    try{MessageBoxW(IntPtr.Zero,"O RPM Viewer não conseguiu iniciar.\n\n"+ex.GetBaseException().Message+"\n\nRegistro local:\n"+AppLog.PathName,"RPM Viewer — erro de inicialização",0x10);}catch{}
    return 1;

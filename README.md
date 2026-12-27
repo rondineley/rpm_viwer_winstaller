@@ -8,15 +8,15 @@ O RPM Viewer é um visualizador local para Windows 10 e 11 (64 bits). A interfac
 
 **[Baixar RPM Viewer 0.10.9 para Windows x64](https://github.com/rondineley/rpm_viwer_winstaller/releases/download/v0.10.9/RPMViewer-0.10.9-Setup-x64.exe)** · [Notas da versão e código-fonte](https://github.com/rondineley/rpm_viwer_winstaller/releases/tag/v0.10.9)
 
-## Atualização 0.10.28 — verde, som inicial e repetição local
+## Atualização 0.10.29 — correção da inicialização
 
-[**Baixar atualizador 0.10.28 x64**](https://github.com/rondineley/rpm_viwer_winstaller/raw/refs/heads/main/updates/v0.10.28/RPMViewer-0.10.28-Atualizar-x64.exe) · [Código](app/) · [Histórico](CHANGELOG.md) · [Notas](app/docs/ATUALIZACAO-0.10.28.md) · [Testes](app/docs/TESTES-0.10.28.md)
+[**Baixar atualizador 0.10.29 x64**](https://github.com/rondineley/rpm_viwer_winstaller/raw/refs/heads/main/updates/v0.10.29/RPMViewer-0.10.29-Atualizar-x64.exe) · [Código](app/) · [Histórico](CHANGELOG.md) · [Notas](app/docs/ATUALIZACAO-0.10.29.md) · [Testes](app/docs/TESTES-0.10.29.md)
 
-Interface própria em verde #1ED760, novas mídias sem mudo e recuperação do último volume audível. Repetição de arquivos locais passa a usar o input do player, evitando parar/reabrir o arquivo a cada ciclo. Documentos, páginas e componentes nativos mantêm cores próprias.
+Remove o estilo ToolTip duplicado que impedia a abertura da versão 0.10.28. Inclui verificação dos XAML reais e recuperação separada por versão, para não desativar os efeitos por uma falha de atualização anterior. Mantém tema, áudio, repetição e configuração de vidro.
 
-Exige base completa 0.10.0 a 0.10.27. Para instalação nova, use o Setup 0.10.9 acima e depois este atualizador. Feche o programa antes de atualizar.
+Exige base completa 0.10.0 a 0.10.28. Para instalação nova, use o Setup 0.10.9 acima e depois este atualizador. Feche o programa antes de atualizar.
 
-Compilação e 10114 verificações automatizadas passaram. Visual, áudio, loop e instalação no Windows pendentes. Pacote em `updates/v0.10.28/`, sem nova GitHub Release. [Versões anteriores](updates/). Processo em [AGENTS.md](AGENTS.md).
+Compilação e 10122 verificações passaram; o teste detectava a duplicação antes da correção. Abertura WPF, visual e instalação Windows pendentes. Pacote em `updates/v0.10.29/`, sem nova GitHub Release. [Versões anteriores](updates/). Processo em [AGENTS.md](AGENTS.md).
 
 ## Prévias da interface
 

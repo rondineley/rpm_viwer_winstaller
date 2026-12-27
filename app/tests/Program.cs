@@ -313,8 +313,11 @@ try
  Check(merged.Settings.VideoVolume==7&&merged.Settings.TextFontSize==20,"Alterações independentes de duas janelas são mescladas");
  Check(merged.Settings.Positions["a.mp4"]==123&&merged.Settings.Positions["b.mp4"]==456,"Posições de arquivos diferentes sobrevivem à concorrência");
  Check(merged.Settings.Recent.Contains("Árvore.jpg")&&merged.Settings.Recent.Contains("B.docx"),"Recentes das duas janelas são preservados");
+ var legacyPrefix="startup-"+Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(System.Text.Encoding.UTF8.GetBytes(AppContext.BaseDirectory)))[..12]+"-";
+ var legacyMarker=Path.Combine(Path.GetTempPath(),"RPMViewer",legacyPrefix+"legacy-test-"+Guid.NewGuid().ToString("N")+".pending");Directory.CreateDirectory(Path.GetDirectoryName(legacyMarker)!);File.WriteAllText(legacyMarker,"99999999");
  StartupRecovery.Begin();
- var prefix="startup-"+Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(System.Text.Encoding.UTF8.GetBytes(AppContext.BaseDirectory)))[..12]+"-";
+ Check(!StartupRecovery.SafeMode,"Falha de versão anterior não desativa efeitos da versão corrigida");File.Delete(legacyMarker);
+ var prefix=legacyPrefix+typeof(StartupRecovery).Assembly.GetName().Version+"-";
  var own=Path.Combine(Path.GetTempPath(),"RPMViewer",prefix+Environment.ProcessId+".pending");
  Check(File.Exists(own),"Marcador de inicialização pertence ao próprio processo");
  var sibling=Path.Combine(Path.GetDirectoryName(own)!,prefix+"sibling.pending");File.WriteAllText(sibling,Environment.ProcessId.ToString());StartupRecovery.Complete();
@@ -361,5 +364,6 @@ try
  TextDocumentChecks.Run(root,Check);
  WorkbookChecks.Run(root,Check);
  AlbumArtChecks.Run(root,Check);
+ XamlResourcesChecks.Run(Check);
  Console.WriteLine($"{checks} verificações passaram.");
 }finally{Directory.Delete(root,true);}

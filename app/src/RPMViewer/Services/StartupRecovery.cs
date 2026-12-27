@@ -3,7 +3,7 @@ namespace RPMViewer.Services;
 public static class StartupRecovery
 {
  public static bool SafeMode {get;private set;}
- static string Prefix=>"startup-"+LibraryIdentity()+"-";
+ static string Prefix=>"startup-"+LibraryIdentity()+"-"+typeof(StartupRecovery).Assembly.GetName().Version+"-";
  static string Marker=>Path.Combine(Path.GetTempPath(),"RPMViewer",Prefix+Environment.ProcessId+".pending");
  static string LibraryIdentity()=>Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(System.Text.Encoding.UTF8.GetBytes(AppContext.BaseDirectory)))[..12];
  public static void Begin()
