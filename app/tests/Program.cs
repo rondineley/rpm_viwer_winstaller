@@ -74,6 +74,15 @@ try
  audioB.Save();Check(new LibraryStore(latestAudioPath).Settings.VideoVolumePercent==33.3,"Último ajuste permanece salvo após fechar/reabrir");
  audioA.RefreshAudioPreferences();audioA.Settings.VideoLoop=false;audioA.Save();
  Check(new LibraryStore(latestAudioPath).Settings.VideoVolumePercent==33.3,"Atualizar preferências de áudio não regrava valor antigo na próxima alteração");
+ Check(PlaybackControls.StartVolume(35,80)==35,"Novo vídeo conserva último nível audível salvo");
+ Check(PlaybackControls.StartVolume(0,84.5)==84.5,"Volume salvo zero usa último nível audível na nova abertura");
+ Check(PlaybackControls.StartVolume(0,0)==50,"Sem histórico audível inicia em nível seguro de 50%");
+ Check(PlaybackControls.StartVolume(double.NaN,25)==25,"Volume inválido não força nova abertura silenciosa");
+ Check(PlaybackControls.RepeatCount(true,false)==65535,"Loop local usa repetição interna do mesmo input");
+ Check(PlaybackControls.RepeatCount(false,false)==0&&PlaybackControls.RepeatCount(true,true)==0,"Repetição respeita opção desativada e não repete transmissões nativamente");
+ var audiblePath=Path.Combine(root,"audible");var audible=new LibraryStore(audiblePath);
+ audible.Settings.VideoVolumePercent=0;audible.Settings.VideoMuted=true;audible.Settings.LastAudibleVolumePercent=67.8;audible.Save();var audibleReopen=new LibraryStore(audiblePath);
+ Check(PlaybackControls.StartVolume(audibleReopen.Settings.VideoVolumePercent??0,audibleReopen.Settings.LastAudibleVolumePercent)==67.8,"Último nível audível persiste mesmo após silenciar e zerar volume");
  var boostedStore=new LibraryStore(Path.Combine(root,"volume-boost"));boostedStore.Settings.VideoVolumePercent=175.5;boostedStore.Save();
  Check(new LibraryStore(Path.Combine(root,"volume-boost")).Settings.VideoVolumePercent==175.5,"Amplificação acima de 100% persiste ao reabrir");
  Check(PlaybackControls.LegacyVolume(50)==25,"Migração mantém volume anterior");

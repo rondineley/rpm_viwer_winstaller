@@ -4,6 +4,7 @@ As versões abaixo foram preparadas neste atendimento. A aparência e a instala�
 
 | Versão | Alterações | Validação registrada |
 | --- | --- | --- |
+| 0.10.28 | Interface verde #1ED760; nova mídia sem mudo no último nível audível; repetição local pelo input para evitar Stop/Play por ciclo | Compilação e 10114 verificações; visual/áudio/loop e instalação Windows pendentes |
 | 0.10.27 | Controles sem faixa de fundo com contraste individual; restaura último volume entre aberturas e corrige gravação de preferências em vídeos de rede | Compilação e 10107 verificações; visual/áudio e instalação Windows pendentes |
 | 0.10.26 | Prioriza Desktop Acrylic no Windows 11, reduz tintura duplicada, reaplica mudanças do compositor e separa diagnóstico por janela | Compilação e 10103 verificações; efeito visual/migração e instalação Windows pendentes |
 | 0.10.25 | Painel em uma linha de 48 px, reprodução em destaque, tintura mais escura e recorte nativo arredondado | Compilação e 10096 verificações; aparência/desfoque e instalação Windows pendentes |

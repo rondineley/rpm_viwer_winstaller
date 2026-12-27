@@ -22,6 +22,7 @@ public sealed partial class VideoViewer : UserControl, IDisposable
  readonly CancellationTokenSource artworkCancel=new();Task? artworkTask;
  LibVLC? engine;LibVLCSharp.Shared.MediaPlayer? player;
  volatile bool disposed;
+ bool audioStarted;long restartAt=-1;bool pauseAfterRestart;
  bool moving,loop=true,restored,started,updating,finished,restarting,ratePending=true;int tick;long last;
  uint videoWidth,videoHeight;double videoScale=1,offsetX,offsetY;bool manualZoom,panning;Point panOrigin;double panX,panY;
  readonly object inputGate=new();readonly List<VideoWheelInput.Input> pendingInput=new();
@@ -43,7 +44,8 @@ public sealed partial class VideoViewer : UserControl, IDisposable
   path=file;store=library;token=cancellation;network=internet;audioOnly=FileKinds.Kind(network?new Uri(file).AbsolutePath:file)=="Áudios";store.RefreshAudioPreferences();InitializeComponent();
   if(audioOnly){AudioLabel.Visibility=Visibility.Visible;Surface.Visibility=Visibility.Collapsed;}
   PreviousMediaButton.Visibility=NextMediaButton.Visibility=network?Visibility.Collapsed:Visibility.Visible;
-  loop=store.Settings.VideoLoop;VolumeSlider.Value=store.Settings.VideoVolumePercent??PlaybackControls.LegacyVolume(store.Settings.VideoVolume);
+  loop=store.Settings.VideoLoop;VolumeSlider.Value=PlaybackControls.StartVolume(store.Settings.VideoVolumePercent??PlaybackControls.LegacyVolume(store.Settings.VideoVolume),store.Settings.LastAudibleVolumePercent);
+  store.Settings.VideoMuted=false;store.Settings.VideoVolumePercent=VolumeSlider.Value;store.Settings.LastAudibleVolumePercent=VolumeSlider.Value;
   BrightnessSlider.Value=store.Settings.VideoBrightnessPercent;
   if(audioOnly){BrightnessButton.Visibility=BrightnessControl.Visibility=Visibility.Collapsed;BrightnessIconColumn.Width=BrightnessValueColumn.Width=new GridLength(0);}
   UpdateBrightnessLabel();
@@ -63,7 +65,7 @@ public sealed partial class VideoViewer : UserControl, IDisposable
   VolumeSlider.AddHandler(Thumb.DragCompletedEvent,new DragCompletedEventHandler((_,_)=>FlushPreferences()));
   VolumeSlider.PreviewMouseLeftButtonUp+=(_,_)=>FlushPreferences();
   VolumeSlider.PreviewKeyUp+=(_,_)=>FlushPreferences();
-  VolumeSlider.ValueChanged+=(_,_)=>{if(disposed)return;store.Settings.VideoVolumePercent=PlaybackControls.Volume(VolumeSlider.Value);store.Settings.VideoVolume=Math.Sqrt(Math.Min(VolumeSlider.Value,100)/100)*100;ApplyVolume();UpdateVolumeLabel();QueuePreferences();};
+  VolumeSlider.ValueChanged+=(_,_)=>{if(disposed)return;store.Settings.VideoVolumePercent=PlaybackControls.Volume(VolumeSlider.Value);if(VolumeSlider.Value>0)store.Settings.LastAudibleVolumePercent=VolumeSlider.Value;store.Settings.VideoVolume=Math.Sqrt(Math.Min(VolumeSlider.Value,100)/100)*100;ApplyVolume();UpdateVolumeLabel();QueuePreferences();};
   VideoViewport.SizeChanged+=(_,_)=>{zoom.Stop();FitVideo();};
   Loaded+=Load;Loaded+=(_,_)=>{StartWheelInput();StartControlsPanel();};timer.Tick+=Tick;
   VideoViewport.LayoutUpdated+=UpdateWheelRegion;
@@ -86,7 +88,7 @@ public sealed partial class VideoViewer : UserControl, IDisposable
     player=await Task.Run(()=>new LibVLCSharp.Shared.MediaPlayer(engine),token);
     if(disposed){player.Dispose();player=null;return;}
     if(!audioOnly){Surface.UpdateLayout();plane=new NativeVideoPlane(Surface.Handle);player.Hwnd=plane.Handle;player.Scale=0;player.CropGeometry="";}
-    ApplyVolume();player.Mute=store.Settings.VideoMuted;
+    ApplyVolume();player.Mute=false;
     player.EnableKeyInput=false;player.EnableMouseInput=false;
     player.Vout+=VideoOutputChanged;player.Playing+=PlaybackStarted;player.Buffering+=Buffering;player.EncounteredError+=PlaybackError;player.EndReached+=PlaybackEnded;
     using var media=new Media(engine,new Uri(path));ConfigureMedia(media);var active=player;
@@ -104,6 +106,7 @@ public sealed partial class VideoViewer : UserControl, IDisposable
  }
  void ConfigureMedia(Media media)
  {
+  media.AddOption(":input-repeat="+PlaybackControls.RepeatCount(loop,network));
   media.AddOption(network?":network-caching=1200":":file-caching=50");
   if(!network)media.AddOption(":sub-autodetect-file=0"); // Avoid enumerating large folders before playback. Manual SRT remains available.
   if(network){media.AddOption(":http-reconnect");media.AddOption(":http-connect-timeout=10000");}
@@ -111,7 +114,7 @@ public sealed partial class VideoViewer : UserControl, IDisposable
  void PlaybackStarted(object? sender,EventArgs e)
  {
   if(disposed||Dispatcher.HasShutdownStarted)return;
-  Dispatcher.BeginInvoke(new Action(()=>{if(disposed)return;playedOnce=true;ApplyVolume();ApplyBrightness();FitVideo();PlaybackStatus.Visibility=Visibility.Collapsed;}));
+  Dispatcher.BeginInvoke(new Action(()=>{if(disposed)return;playedOnce=true;ApplyVolume();if(!audioStarted){audioStarted=true;player!.Mute=false;}if(restartAt>=0){var at=restartAt;restartAt=-1;player!.Time=at;if(pauseAfterRestart)player.SetPause(true);}ApplyBrightness();FitVideo();PlaybackStatus.Visibility=Visibility.Collapsed;}));
  }
  void VideoOutputChanged(object? sender,MediaPlayerVoutEventArgs e)
  {
@@ -191,13 +194,13 @@ public sealed partial class VideoViewer : UserControl, IDisposable
   if(loop&&!failed)try{await RestartAsync();}catch(Exception ex){if(!disposed){PlaybackStatus.Text=ex.Message;PlaybackStatus.Visibility=Visibility.Visible;}}
   }));
  }
- async Task RestartAsync()
+ async Task RestartAsync(long resumeAt=-1,bool paused=false)
  {
   if(disposed||player==null||engine==null||restarting)return;restarting=true;
   await lifetime.WaitAsync();
   try
   {
-   if(disposed||player==null)return;var active=player;
+   if(disposed||player==null)return;restartAt=resumeAt;pauseAfterRestart=paused;var active=player;
    var played=await Task.Run(()=>{active.Stop();using var media=new Media(engine,new Uri(path));ConfigureMedia(media);return active.Play(media);});
    if(!played)throw new InvalidOperationException("Não foi possível reiniciar o vídeo.");
    if(!disposed){finished=false;ratePending=true;}
@@ -418,11 +421,20 @@ public sealed partial class VideoViewer : UserControl, IDisposable
  }
 
 
+ async void ChangeLoop()
+ {
+  if(disposed||player==null||restarting)return;
+  loop=!loop;store.Settings.VideoLoop=loop;FlushPreferences();
+  // Input options are read when playback opens. Preserve position when changing mode.
+  if(!network&&playedOnce)
+   try{await RestartAsync(Math.Max(0,player.Time),!player.IsPlaying);}
+   catch(Exception ex){if(!disposed){PlaybackStatus.Text=ex.Message;PlaybackStatus.Visibility=Visibility.Visible;}}
+ }
  void ApplySeek(){if(disposed||player==null||!player.IsSeekable)return;finished=false;player.Position=(float)SeekSlider.Value;}
  void UpdatePlayIcon(bool playing)
  {
   PlayButton.ToolTip=playing?"Pausar · Espaço":"Reproduzir · Espaço";
-  PlayGlyph.Data=playing?PauseShape:PlayShape;PlayGlyph.Fill=playing?Brushes.Transparent:Brushes.White;
+  PlayGlyph.Data=playing?PauseShape:PlayShape;PlayGlyph.Fill=playing?Brushes.Transparent:UiColors.GreenBrush;
  }
  void PlayClick(object sender,RoutedEventArgs e)=>Toggle();
  void MuteClick(object sender,RoutedEventArgs e){if(!disposed&&player!=null){player.Mute=!player.Mute;store.Settings.VideoMuted=player.Mute;QueuePreferences();}}
@@ -444,7 +456,7 @@ public sealed partial class VideoViewer : UserControl, IDisposable
   var speed=new MenuItem{Header="Velocidade"};
   foreach(var rate in new[]{.5,.75,1,1.25,1.5,2})
   {var value=rate;speed.Items.Add(Item(value.ToString("0.##",System.Globalization.CultureInfo.GetCultureInfo("pt-BR"))+"×",()=>{if(player.SetRate((float)value)==0){store.Settings.VideoRate=value;QueuePreferences();}},true,Math.Abs(player.Rate-value)<.01));}
-  menu.Items.Add(speed);menu.Items.Add(Item("Repetir vídeo",()=>{loop=!loop;store.Settings.VideoLoop=loop;QueuePreferences();},true,loop));
+  menu.Items.Add(speed);menu.Items.Add(Item("Repetir vídeo",ChangeLoop,true,loop));
   var audio=new MenuItem{Header="Áudio"};
   foreach(var track in player.AudioTrackDescription??Array.Empty<TrackDescription>())
   {var id=track.Id;audio.Items.Add(Item(track.Name,()=>player.SetAudioTrack(id),true,player.AudioTrack==id));}

@@ -7,6 +7,8 @@ public static class PlaybackControls
  public const double EqualizerInputFactor=.25;
  public static double Volume(double value)=>double.IsFinite(value)?Math.Round(Math.Clamp(value,0,200),1):0;
  public static double Brightness(double value)=>double.IsFinite(value)?Math.Round(Math.Clamp(value,0,200),1):100;
+ public static double StartVolume(double saved,double lastAudible)=>Volume(saved)>0?Volume(saved):Volume(lastAudible)>0?Volume(lastAudible):50;
+ public static int RepeatCount(bool loop,bool network)=>loop&&!network?65535:0;
  public static (int NativeVolume,float Preamp) AudioGain(double percent)
  {
   percent=Volume(percent);if(percent==0)return (0,0);

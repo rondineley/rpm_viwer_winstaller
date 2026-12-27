@@ -11,11 +11,11 @@ namespace RPMViewer.Viewers;
 public sealed class TextEditorViewer : UserControl, IDisposable
 {
  readonly TextBox editor=new(){AcceptsReturn=true,AcceptsTab=true,FontFamily=new FontFamily("Consolas"),FontSize=14,
-  Background=Brushes.Black,Foreground=new SolidColorBrush(Color.FromRgb(222,224,232)),BorderThickness=new Thickness(0),
+  Background=Brushes.Black,Foreground=UiColors.GreenBrush,BorderThickness=new Thickness(0),
   Padding=new Thickness(20,14,20,14),HorizontalScrollBarVisibility=ScrollBarVisibility.Auto,VerticalScrollBarVisibility=ScrollBarVisibility.Auto,
   TextWrapping=TextWrapping.NoWrap,IsUndoEnabled=true,UndoLimit=200,IsEnabled=false};
  string searchTerm="";ContentSearchDialog? searchDialog;
- readonly TextBlock status=new(){Margin=new Thickness(12,7,12,7),Foreground=Brushes.Silver,Text="Carregando texto…"};
+ readonly TextBlock status=new(){Margin=new Thickness(12,7,12,7),Foreground=UiColors.GreenBrush,Text="Carregando texto…"};
  readonly CancellationToken token;
  readonly LibraryStore store;
  TextDocument? document;

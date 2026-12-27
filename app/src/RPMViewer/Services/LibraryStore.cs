@@ -14,6 +14,7 @@ public sealed class Preferences
  public double VideoBrightnessPercent {get;set;} = 100;
  public bool MediaGlass {get;set;} = true;
  public double MediaBackdropDim {get;set;} = .64;
+ public double LastAudibleVolumePercent {get;set;} = 50;
  public bool VideoMuted {get;set;}
  public bool VideoLoop {get;set;} = true;
  public double VideoRate {get;set;} = 1;
@@ -75,6 +76,7 @@ public sealed class LibraryStore
   Settings.MediaBackdropDim=double.IsFinite(Settings.MediaBackdropDim)?Math.Clamp(Settings.MediaBackdropDim,.2,.85):.64;
   if(Settings.VideoVolumePercent is {} volume)Settings.VideoVolumePercent=PlaybackControls.Volume(volume);
   Settings.VideoBrightnessPercent=PlaybackControls.Brightness(Settings.VideoBrightnessPercent);
+  Settings.LastAudibleVolumePercent=PlaybackControls.StartVolume(Settings.LastAudibleVolumePercent,50);
   if(!new[]{.5,.75,1,1.25,1.5,2}.Contains(Settings.VideoRate))Settings.VideoRate=1;
   Settings.TextFontSize=double.IsFinite(Settings.TextFontSize)?Math.Clamp(Settings.TextFontSize,9,32):14;
  }
@@ -87,15 +89,17 @@ public sealed class LibraryStore
     if(!File.Exists(settingsPath)||new FileInfo(settingsPath).Length>8*1024*1024)return;
     var before=JsonSerializer.Deserialize<Preferences>(baseline)??new();
     // Never replace a level that this viewer has changed but has not saved yet.
-    if(Settings.VideoVolumePercent!=before.VideoVolumePercent||Settings.VideoVolume!=before.VideoVolume||Settings.VideoMuted!=before.VideoMuted)return;
+    if(Settings.VideoVolumePercent!=before.VideoVolumePercent||Settings.VideoVolume!=before.VideoVolume||Settings.VideoMuted!=before.VideoMuted||Settings.LastAudibleVolumePercent!=before.LastAudibleVolumePercent)return;
     var disk=JsonSerializer.Deserialize<Preferences>(File.ReadAllText(settingsPath));if(disk==null)return;
     Settings.VideoVolume=double.IsFinite(disk.VideoVolume)?Math.Clamp(disk.VideoVolume,0,100):50;
     Settings.VideoVolumePercent=disk.VideoVolumePercent is {} value?PlaybackControls.Volume(value):null;
     Settings.VideoMuted=disk.VideoMuted;
+    Settings.LastAudibleVolumePercent=PlaybackControls.StartVolume(disk.LastAudibleVolumePercent,50);
     var snapshot=JsonNode.Parse(baseline)!.AsObject();
     snapshot[nameof(Preferences.VideoVolume)]=Settings.VideoVolume;
     snapshot[nameof(Preferences.VideoVolumePercent)]=Settings.VideoVolumePercent;
     snapshot[nameof(Preferences.VideoMuted)]=Settings.VideoMuted;
+    snapshot[nameof(Preferences.LastAudibleVolumePercent)]=Settings.LastAudibleVolumePercent;
     baseline=snapshot.ToJsonString();
    }
    catch(Exception ex)when(ex is IOException or UnauthorizedAccessException or JsonException)

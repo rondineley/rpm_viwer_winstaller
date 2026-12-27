@@ -29,7 +29,7 @@ public sealed class PdfViewer : UserControl, IDisposable
   {
    if(!IsLoaded||ActualWidth<1||DataContext is not PageModel page)return;var id=++request;pending?.Cancel();pending=CancellationTokenSource.CreateLinkedTokenSource(page.Owner.cancel.Token);
    try{var dpi=VisualTreeHelper.GetDpi(this);var bitmap=await page.Owner.BitmapAsync(page.Index,(int)Math.Clamp(ActualWidth*dpi.DpiScaleX,400,3200),pending.Token);if(id==request&&IsLoaded){Child=image;image.Source=bitmap;double ratio=(double)bitmap.PixelHeight/bitmap.PixelWidth;if(Math.Abs(ratio-page.Ratio)>.001){page.Ratio=ratio;page.Resize(page.Width);}}}
-   catch(OperationCanceledException){}catch(Exception ex){if(id==request)Child=new TextBlock{Text="Falha nesta página: "+ex.Message,Foreground=Brushes.Black,TextWrapping=TextWrapping.Wrap,Margin=new Thickness(20)};}
+   catch(OperationCanceledException){}catch(Exception ex){if(id==request)Child=new TextBlock{Text="Falha nesta página: "+ex.Message,Foreground=UiColors.GreenBrush,TextWrapping=TextWrapping.Wrap,Margin=new Thickness(20)};}
   }
  }
  readonly string path;readonly LibraryStore store;readonly CancellationTokenSource cancel;
@@ -80,7 +80,7 @@ public sealed class PdfViewer : UserControl, IDisposable
  }
  string? AskPassword()
  {
-  var dialog=new Window{Title="Senha do PDF",Width=360,Height=175,ResizeMode=ResizeMode.NoResize,Owner=Window.GetWindow(this),WindowStartupLocation=WindowStartupLocation.CenterOwner};var panel=new StackPanel{Margin=new Thickness(18)};panel.Children.Add(new TextBlock{Text="Digite a senha para abrir o documento",Margin=new Thickness(0,0,0,10)});var box=new PasswordBox{Padding=new Thickness(8),Background=Brushes.White,Foreground=Brushes.Black};panel.Children.Add(box);var button=new Button{Content="Abrir",IsDefault=true,HorizontalAlignment=HorizontalAlignment.Right};button.Click+=(_,_)=>dialog.DialogResult=true;panel.Children.Add(button);dialog.Content=panel;dialog.Loaded+=(_,_)=>box.Focus();return dialog.ShowDialog()==true?box.Password:null;
+  var dialog=new Window{Title="Senha do PDF",Width=360,Height=175,ResizeMode=ResizeMode.NoResize,Owner=Window.GetWindow(this),WindowStartupLocation=WindowStartupLocation.CenterOwner};var panel=new StackPanel{Margin=new Thickness(18)};panel.Children.Add(new TextBlock{Text="Digite a senha para abrir o documento",Margin=new Thickness(0,0,0,10)});var box=new PasswordBox{Padding=new Thickness(8),Background=new SolidColorBrush(Color.FromRgb(16,16,20)),Foreground=UiColors.GreenBrush};panel.Children.Add(box);var button=new Button{Content="Abrir",IsDefault=true,HorizontalAlignment=HorizontalAlignment.Right};button.Click+=(_,_)=>dialog.DialogResult=true;panel.Children.Add(button);dialog.Content=panel;dialog.Loaded+=(_,_)=>box.Focus();return dialog.ShowDialog()==true?box.Password:null;
  }
  void Resize(){double width=fitWidth?Math.Max(240,ActualWidth-(text.Visibility==Visibility.Visible?310:40)):760*zoom;foreach(var model in models)model.Resize(width);}
  void Go(int index){if(models.Count==0)return;current=Math.Clamp(index,0,models.Count-1);pages.ScrollIntoView(models[current]);pageNumber.Text=(current+1).ToString();}

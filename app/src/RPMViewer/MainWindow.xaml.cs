@@ -22,8 +22,8 @@ public partial class MainWindow : Window
  WindowState homeState;
  WindowState savedState;
  MediaFloatingPanel? mediaInformation;
- readonly TextBlock mediaName=new(){FontSize=12,Foreground=Brushes.White,TextTrimming=TextTrimming.CharacterEllipsis};
- readonly TextBlock mediaDescription=new(){FontSize=11,Foreground=Brushes.Gainsboro,TextTrimming=TextTrimming.CharacterEllipsis,Margin=new Thickness(0,5,0,0)};
+ readonly TextBlock mediaName=new(){FontSize=12,Foreground=UiColors.GreenBrush,TextTrimming=TextTrimming.CharacterEllipsis};
+ readonly TextBlock mediaDescription=new(){FontSize=11,Foreground=UiColors.GreenBrush,TextTrimming=TextTrimming.CharacterEllipsis,Margin=new Thickness(0,5,0,0)};
  string mediaFacts="";
  Window? mediaChrome;bool positioningMediaChrome,checkingClose;
  long request;
@@ -180,7 +180,7 @@ public partial class MainWindow : Window
   HomeTitleBar.Visibility=HomeRibbon.Visibility=display?Visibility.Collapsed:Visibility.Visible;
   DisplayHeader.Visibility=display?Visibility.Visible:Visibility.Collapsed;
   Background=ViewerHost.Background=Brushes.Black;
-  ViewerHost.Foreground=Brushes.Gainsboro;
+  ViewerHost.Foreground=UiColors.GreenBrush;
   DisplayHeader.Background=(Brush)FindResource("TitleStrip");BottomBar.Background=Brushes.Transparent;
   ViewerHost.Resources["Fg"]=(Brush)FindResource("Fg");ViewerHost.Resources["Bg"]=Brushes.Black;ViewerHost.Resources["Panel"]=(Brush)FindResource("Panel");
   FileCount.Foreground=ZoomLabel.Foreground=(Brush)FindResource("Fg");
@@ -220,7 +220,7 @@ public partial class MainWindow : Window
   DisplayHeader.Background=media?(Brush)FindResource("CaptionHitSurface"):(Brush)FindResource("TitleStrip");
   DisplayFileName.Visibility=media?Visibility.Collapsed:Visibility.Visible;
   DisplayActions.Opacity=media ? .72 : 1;
-  DisplayOpenButton.Background=media?Brushes.Transparent:new SolidColorBrush(Color.FromRgb(116,103,232));
+  DisplayOpenButton.Background=media?Brushes.Transparent:new SolidColorBrush(Color.FromRgb(10,46,25));
   FooterSurface.Background=image?Brushes.Transparent:new SolidColorBrush(Color.FromArgb(242,11,11,14));
   FooterSurface.BorderThickness=new Thickness(image?0:1);
   FooterSurface.Margin=image?new Thickness(8,2,8,6):new Thickness(12,4,12,6);

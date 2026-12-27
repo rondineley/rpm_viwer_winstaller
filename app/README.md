@@ -1,6 +1,6 @@
-# RPM Viewer 0.10.27 — editores básicos offline próprios
+# RPM Viewer 0.10.28 — editores básicos offline próprios
 
-Atualização 0.10.27: controles sem faixa de fundo e com sombra de contraste, com restauração do último volume ao abrir vídeos. Veja docs/ATUALIZACAO-0.10.27.md. Teste gráfico no Windows pendente.
+Atualização 0.10.28: controles/textos da interface em verde #1ED760, nova mídia sem mudo e repetição interna para arquivos locais. Veja docs/ATUALIZACAO-0.10.28.md. Teste gráfico no Windows pendente.
 
 Interface de mídia: fundo de vidro escurecido, cabeçalho transparente de 24 unidades, navegação lateral e botão Centralizar. Rodapé das imagens sem cápsula; controles de vídeo em painel de até 440 × 64 unidades.
 
@@ -18,7 +18,7 @@ Windows x64, C#/.NET 8 e WPF. Imagens, vídeos, áudio, PDFs, texto/código e ed
 
 **Não instala nem depende de LibreOffice ou Microsoft Office. Os documentos ficam no computador.** O instalador inclui .NET e LibVLC. Inclui também o instalador offline do WebView2 para configuração automática quando ausente. Instalação e uso básico não precisam de internet; os editores Office nativos não usam WebView2 nem rede.
 
-Se já instalou a versão 0.10.0, feche o aplicativo e execute `RPMViewer-0.10.27-Atualizar-x64.exe`. Ele confirma a instalação base antes de copiar a aplicação, exige a base completa e não inclui nem baixa dependências. Para instalação nova, compile o instalador completo conforme build.ps1. O pacote pequeno exige uma base completa já instalada (0.10.0 a 0.10.26). Não exige SDK, Node, Python, terminal ou cadastro para usar.
+Se já instalou a versão 0.10.0, feche o aplicativo e execute `RPMViewer-0.10.28-Atualizar-x64.exe`. Ele confirma a instalação base antes de copiar a aplicação, exige a base completa e não inclui nem baixa dependências. Para instalação nova, compile o instalador completo conforme build.ps1. O pacote pequeno exige uma base completa já instalada (0.10.0 a 0.10.27). Não exige SDK, Node, Python, terminal ou cadastro para usar.
 
 ## O que esta edição faz
 

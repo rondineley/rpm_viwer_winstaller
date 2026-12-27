@@ -12,8 +12,8 @@ public sealed class StyledSheetViewer : UserControl,IDisposable
  readonly string path;readonly CancellationTokenSource cancel;readonly bool converted;StyledWorkbook? book;StyledSheet? sheet;bool disposed;double zoom=1;
  readonly GridSurface surface;readonly ScrollBar vertical=new(){Orientation=Orientation.Vertical,Width=14},horizontal=new(){Orientation=Orientation.Horizontal,Height=14};
  readonly Style tabStyle=CreateTabStyle();
- readonly TextBox search=new(){Width=180,Padding=new Thickness(8,3,8,3),ToolTip="Pesquisar valores armazenados"},formula=new(){IsReadOnly=true,Background=Brushes.White,Foreground=Brushes.Black,BorderThickness=new Thickness(0),Padding=new Thickness(8,2,8,2)};
- readonly TextBlock address=new(){Text="A1",Width=65,Foreground=Brushes.Black,VerticalAlignment=VerticalAlignment.Center,TextAlignment=TextAlignment.Center},status=new(){VerticalAlignment=VerticalAlignment.Center,FontSize=11,Margin=new Thickness(10,0,0,0)};
+ readonly TextBox search=new(){Width=180,Padding=new Thickness(8,3,8,3),ToolTip="Pesquisar valores armazenados"},formula=new(){IsReadOnly=true,Background=new SolidColorBrush(Color.FromRgb(16,16,20)),Foreground=UiColors.GreenBrush,BorderThickness=new Thickness(0),Padding=new Thickness(8,2,8,2)};
+ readonly TextBlock address=new(){Text="A1",Width=65,Foreground=UiColors.GreenBrush,VerticalAlignment=VerticalAlignment.Center,TextAlignment=TextAlignment.Center},status=new(){VerticalAlignment=VerticalAlignment.Center,FontSize=11,Margin=new Thickness(10,0,0,0)};
  readonly StackPanel tabs=new(){Orientation=Orientation.Horizontal};int row,column,anchorRow,anchorColumn,nextSearch;
  public event Action? EditRequested;
  public StyledSheetViewer(string file,CancellationToken token,bool convertedFromXls=false)
@@ -23,9 +23,9 @@ public sealed class StyledSheetViewer : UserControl,IDisposable
   var tools=new WrapPanel{Margin=new Thickness(8,3,8,3)};tools.Children.Add(search);var find=new Button{Content="Localizar",Padding=new Thickness(9,3,9,3),FontSize=11};find.Click+=async(_,_)=>await FindAsync();tools.Children.Add(find);
   var minus=new Button{Content="−",Padding=new Thickness(7,3,7,3)};minus.Click+=(_,_)=>SetZoom(zoom/1.1);tools.Children.Add(minus);var plus=new Button{Content="+",Padding=new Thickness(7,3,7,3)};plus.Click+=(_,_)=>SetZoom(zoom*1.1);tools.Children.Add(plus);tools.Children.Add(status);root.Children.Add(tools);
   var edit=new Button{Content="Editar no RPM",Padding=new Thickness(10,3,10,3),ToolTip="Abre o editor offline básico do RPM"};edit.Click+=(_,_)=>EditRequested?.Invoke();tools.Children.Insert(0,edit);
-  var formulaBar=new DockPanel{Background=Brushes.White,Height=30};formulaBar.Children.Add(address);formulaBar.Children.Add(new TextBlock{Text="fx",Foreground=Brushes.Gray,Width=26,VerticalAlignment=VerticalAlignment.Center,FontStyle=FontStyles.Italic});formulaBar.Children.Add(formula);Grid.SetRow(formulaBar,1);root.Children.Add(formulaBar);
+  var formulaBar=new DockPanel{Background=new SolidColorBrush(Color.FromRgb(16,16,20)),Height=30};formulaBar.Children.Add(address);formulaBar.Children.Add(new TextBlock{Text="fx",Foreground=UiColors.GreenBrush,Width=26,VerticalAlignment=VerticalAlignment.Center,FontStyle=FontStyles.Italic});formulaBar.Children.Add(formula);Grid.SetRow(formulaBar,1);root.Children.Add(formulaBar);
   var grid=new Grid{Background=Brushes.White};grid.RowDefinitions.Add(new());grid.RowDefinitions.Add(new(){Height=GridLength.Auto});grid.ColumnDefinitions.Add(new());grid.ColumnDefinitions.Add(new(){Width=GridLength.Auto});grid.Children.Add(surface);Grid.SetColumn(vertical,1);grid.Children.Add(vertical);Grid.SetRow(horizontal,1);grid.Children.Add(horizontal);Grid.SetRow(grid,2);root.Children.Add(grid);
-  var tabScroll=new ScrollViewer{Content=tabs,HorizontalScrollBarVisibility=ScrollBarVisibility.Auto,VerticalScrollBarVisibility=ScrollBarVisibility.Disabled,Background=new SolidColorBrush(Color.FromRgb(243,243,243))};Grid.SetRow(tabScroll,3);root.Children.Add(tabScroll);Content=root;
+  var tabScroll=new ScrollViewer{Content=tabs,HorizontalScrollBarVisibility=ScrollBarVisibility.Auto,VerticalScrollBarVisibility=ScrollBarVisibility.Disabled,Background=new SolidColorBrush(Color.FromRgb(16,16,20))};Grid.SetRow(tabScroll,3);root.Children.Add(tabScroll);Content=root;
   vertical.ValueChanged+=(_,_)=>surface.InvalidateVisual();horizontal.ValueChanged+=(_,_)=>surface.InvalidateVisual();surface.SizeChanged+=(_,_)=>Bounds();
   surface.MouseWheel+=(_,e)=>{if(Keyboard.Modifiers.HasFlag(ModifierKeys.Control))SetZoom(zoom*(e.Delta>0?1.1:1/1.1));else vertical.Value=Math.Clamp(vertical.Value-e.Delta/120d*60,0,vertical.Maximum);e.Handled=true;};
   surface.MouseLeftButtonDown+=(_,e)=>{if(sheet==null)return;surface.Focus();var point=e.GetPosition(surface);row=At(sheet.RowTops,Math.Max(0,point.Y-24+vertical.Value)/zoom);column=At(sheet.ColumnTops,Math.Max(0,point.X-48+horizontal.Value)/zoom);anchorRow=row;anchorColumn=column;surface.CaptureMouse();UpdateSelection();e.Handled=true;};
@@ -47,13 +47,13 @@ public sealed class StyledSheetViewer : UserControl,IDisposable
   try
   {
    var loaded=await Task.Run(()=>StyledWorkbook.Open(path,cancel.Token),cancel.Token);if(disposed){loaded.Dispose();return;}book=loaded;
-   foreach(var value in book.Sheets){var button=new Button{Style=tabStyle,Content=value.Name,Foreground=Brushes.Black,Background=Brushes.Transparent,Padding=new Thickness(16,7,16,7),Margin=new Thickness(0),Tag=value};button.Click+=(_,_)=>Select(value);tabs.Children.Add(button);}Select(book.Sheets[0]);
+   foreach(var value in book.Sheets){var button=new Button{Style=tabStyle,Content=value.Name,Foreground=UiColors.GreenBrush,Background=Brushes.Transparent,Padding=new Thickness(16,7,16,7),Margin=new Thickness(0),Tag=value};button.Click+=(_,_)=>Select(value);tabs.Children.Add(button);}Select(book.Sheets[0]);
   }
   catch(OperationCanceledException){}catch(Exception ex){if(!disposed)status.Text="Não foi possível ler a planilha: "+ex.Message;AppLog.Write("Falha na planilha formatada.",ex);}
  }
  void Select(StyledSheet value)
  {
-  sheet=value;row=column=anchorRow=anchorColumn=nextSearch=0;vertical.Value=horizontal.Value=0;Bounds();UpdateSelection();foreach(Button button in tabs.Children){bool selected=ReferenceEquals(button.Tag,value);button.Foreground=selected?new SolidColorBrush(Color.FromRgb(16,124,65)):Brushes.Black;button.FontWeight=selected?FontWeights.SemiBold:FontWeights.Normal;button.Background=selected?Brushes.White:Brushes.Transparent;}
+  sheet=value;row=column=anchorRow=anchorColumn=nextSearch=0;vertical.Value=horizontal.Value=0;Bounds();UpdateSelection();foreach(Button button in tabs.Children){bool selected=ReferenceEquals(button.Tag,value);button.Foreground=UiColors.GreenBrush;button.FontWeight=selected?FontWeights.SemiBold:FontWeights.Normal;button.Background=selected?new SolidColorBrush(Color.FromRgb(10,46,25)):Brushes.Transparent;}
   status.Text=converted?"Prévia convertida histórica · valores armazenados":book?.HasUnsupportedFeatures==true?"Somente leitura · recursos avançados podem diferir do Excel":"Somente leitura · valores armazenados · sem recálculo";
  }
  static int At(double[] positions,double offset){int lo=0,hi=positions.Length;while(lo<hi){int middle=(lo+hi)/2;if(positions[middle]<=offset)lo=middle+1;else hi=middle;}return Math.Clamp(lo-1,0,Math.Max(0,positions.Length-2));}
