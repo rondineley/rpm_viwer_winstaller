@@ -21,7 +21,8 @@ public partial class MainWindow : Window
  bool fullscreen,closing,navigating,displaying,backdropRefreshQueued;
  WindowState homeState;
  WindowState savedState;
- MediaFloatingPanel? mediaInformation;
+ MediaFloatingPanel? mediaInformation,imageControls,imagePrevious,imageNext;
+ Button? imagePreviousButton,imageNextButton;
  readonly TextBlock mediaName=new(){FontSize=12,Foreground=UiColors.GreenBrush,TextTrimming=TextTrimming.CharacterEllipsis};
  readonly TextBlock mediaDescription=new(){FontSize=11,Foreground=UiColors.GreenBrush,TextTrimming=TextTrimming.CharacterEllipsis,Margin=new Thickness(0,5,0,0)};
  string mediaFacts="";
@@ -43,14 +44,14 @@ public partial class MainWindow : Window
   ContentRendered+=(_,_)=>{StartupRecovery.Complete();AppLog.Write("Janela exibida.");if(current==null||(FileKinds.Kind(current) is "Vídeos" or "Áudios"))_=Dispatcher.BeginInvoke(System.Windows.Threading.DispatcherPriority.ApplicationIdle,new Action(VideoEngine.Warmup));if(StartupRecovery.SafeMode)Status.Text="Modo de recuperação: efeitos gráficos desativados nesta sessão.";};
   SizeChanged+=(_,_)=>{ApplyResponsiveLayout();PositionMediaChrome();};
   LocationChanged+=(_,_)=>{PositionMediaChrome();PositionMediaInformation();};
-  LayoutUpdated+=(_,_)=>{PositionMediaChrome();PositionMediaInformation();};
+  LayoutUpdated+=(_,_)=>{PositionMediaChrome();PositionMediaInformation();PositionImageControls();};
   IsVisibleChanged+=(_,_)=>PositionMediaChrome();
   StateChanged+=(_,_)=>{PositionMediaInformation();UpdateCaptionGlyphs();QueueBackdropRefresh();PositionMediaChrome();};
   Activated+=(_,_)=>QueueBackdropRefresh();
   Loaded+=(_,_)=>QueueBackdropRefresh();
   UpdateCaptionGlyphs();
   slides.Tick+=async(_,_)=>await MoveAsync(1);
-  Closed+=(_,_)=>{closing=true;mediaInformation?.Dispose();request++;slides.Stop();pending?.Cancel();DisposeViewer();DesktopBackdrop.Apply(this,false);store.Save();};
+  Closed+=(_,_)=>{closing=true;mediaInformation?.Dispose();imageControls?.Dispose();imagePrevious?.Dispose();imageNext?.Dispose();request++;slides.Stop();pending?.Cancel();DisposeViewer();DesktopBackdrop.Apply(this,false);store.Save();};
  }
  async void OpenDialog(object sender,RoutedEventArgs e)
  {
@@ -194,11 +195,13 @@ public partial class MainWindow : Window
  }
  void UpdateMediaBackdrop(bool refresh=false)
  {
-  bool media=displaying&&(current!=null&&(FileKinds.Kind(current) is "Imagens" or "Vídeos")||internetSource!=null&&viewer is VideoViewer);
+  bool media=displaying&&(viewer is BrowserViewer&&current!=null&&FileKinds.Kind(current)=="Imagens"||viewer is VideoViewer&&(internetSource!=null||current!=null&&FileKinds.Kind(current)=="Vídeos"));
   bool glass=DesktopBackdrop.Apply(this,media&&store.Settings.MediaGlass&&!StartupRecovery.SafeMode,refresh,store.Settings.MediaClearBackdrop);
   Background=glass?Brushes.Transparent:Brushes.Black;
   ViewerHost.Background=Brushes.Transparent;
-  WindowFrame.Background=glass?new SolidColorBrush(Color.FromArgb((byte)Math.Round(BackdropPolicy.TintOpacity(DesktopBackdrop.UsesSystemAcrylic(this),BackdropPolicy.TransparencyToDim(store.Settings.MediaTransparencyPercent))*255),12,14,16)):Brushes.Transparent;
+  var tint=BackdropPolicy.TintOpacity(DesktopBackdrop.UsesSystemAcrylic(this),BackdropPolicy.TransparencyToDim(store.Settings.MediaTransparencyPercent));
+  DesktopBackdrop.SetTint(this,tint);
+  WindowFrame.Background=glass?new SolidColorBrush(Color.FromArgb((byte)Math.Round(tint*255),12,14,16)):Brushes.Transparent;
   WindowFrame.CornerRadius=new CornerRadius(WindowState==WindowState.Normal?10:0);
   WindowFrame.BorderThickness=new Thickness(!media&&WindowState==WindowState.Normal?1:0);
   DesktopBackdrop.ApplyCorners(this);
@@ -238,8 +241,51 @@ public partial class MainWindow : Window
   ViewerHost.Margin=current!=null&&FileKinds.Kind(current)=="PDFs"?new Thickness(42,0,42,0):new Thickness(0);
   TopHeight.Height=new GridLength(media?0:displaying?24:76);
   UpdateMediaChrome(media);
-  BottomHeight.Height=new GridLength(footerVisible?44:0);
+  BottomHeight.Height=new GridLength(footerVisible&&!image?44:0);
+  UpdateImageControls(image);
   UpdateMediaInformation();
+ }
+ void UpdateImageControls(bool image)
+ {
+  if(image)
+  {
+   if(imageControls==null)
+   {
+    FooterSurface.SetBinding(VisibilityProperty,new System.Windows.Data.Binding("Visibility"){Source=BottomBar});
+    FooterRotateLeft.SetBinding(IsEnabledProperty,new System.Windows.Data.Binding("IsEnabled"){Source=RotateButton});
+    FooterRotate.SetBinding(IsEnabledProperty,new System.Windows.Data.Binding("IsEnabled"){Source=RotateButton});
+    FooterOriginal.SetBinding(IsEnabledProperty,new System.Windows.Data.Binding("IsEnabled"){Source=OriginalButton});
+    FooterCenter.SetBinding(IsEnabledProperty,new System.Windows.Data.Binding("IsEnabled"){Source=FitButton});
+    ((Grid)WindowFrame.Child).Children.Remove(FooterSurface);
+    FooterSurface.Effect=new System.Windows.Media.Effects.DropShadowEffect{Color=Colors.Black,BlurRadius=4,Opacity=.9,ShadowDepth=0};
+    imageControls=new MediaFloatingPanel(this,FooterSurface,keys:MediaKeys,clear:true);
+    var buttons=SideNavigation.Children.OfType<Button>().ToArray();
+    imagePreviousButton=buttons[0];imageNextButton=buttons[1];
+    SideNavigation.Children.Remove(imagePreviousButton);SideNavigation.Children.Remove(imageNextButton);
+    imagePrevious=new MediaFloatingPanel(this,imagePreviousButton,keys:MediaKeys,clear:true);
+    imageNext=new MediaFloatingPanel(this,imageNextButton,keys:MediaKeys,clear:true);
+   }
+   PositionImageControls();
+  }
+  else if(imageControls!=null)
+  {
+   imageControls.Dispose();imageControls=null;
+   imagePrevious?.Dispose();imageNext?.Dispose();imagePrevious=imageNext=null;
+   if(imagePreviousButton!=null)SideNavigation.Children.Add(imagePreviousButton);
+   if(imageNextButton!=null)SideNavigation.Children.Add(imageNextButton);
+   imagePreviousButton=imageNextButton=null;FooterSurface.Effect=null;
+   ((Grid)WindowFrame.Child).Children.Add(FooterSurface);
+  }
+ }
+ void PositionImageControls()
+ {
+  if(imageControls==null)return;
+  if(closing||!HasMediaInformation||current==null||FileKinds.Kind(current)!="Imagens") {imageControls.Hide();imagePrevious?.Hide();imageNext?.Hide();return;}
+  var box=MediaOverlayLayout.Calculate(ViewerHost.ActualWidth,ViewerHost.ActualHeight,400,44).Controls;
+  imageControls.Place(ViewerHost,box.X,box.Y,box.Width,box.Height);
+  double middle=Math.Max(0,(ViewerHost.ActualHeight-40)/2);
+  imagePrevious?.Place(ViewerHost,0,middle,42,40);
+  imageNext?.Place(ViewerHost,Math.Max(0,ViewerHost.ActualWidth-42),middle,42,40);
  }
  // The native video cannot share WPF airspace with caption buttons. Reuse the
  // real header in a transparent owned window, above the video without reserving a row.
@@ -333,7 +379,7 @@ public partial class MainWindow : Window
   ViewerHost.Content=new ScrollViewer{Content=panel,VerticalScrollBarVisibility=ScrollBarVisibility.Auto,HorizontalScrollBarVisibility=ScrollBarVisibility.Disabled,VerticalContentAlignment=VerticalAlignment.Center,HorizontalContentAlignment=HorizontalAlignment.Center};Status.Text="Falha na abertura";Status.ToolTip=message;
  }
  bool CanLeaveViewer()=>viewer switch{TextEditorViewer text=>text.ConfirmLeave(),OfficeWorkspace office=>office.ConfirmLeave(),_=>true};
- void DisposeViewer(){var previous=viewer as IDisposable;viewer=null;try{previous?.Dispose();}catch(Exception ex){AppLog.Write("Falha ao liberar visualizador.",ex);}}
+ void DisposeViewer(){var previous=viewer as IDisposable;viewer=null;if(!closing)UpdateMediaBackdrop();try{previous?.Dispose();}catch(Exception ex){AppLog.Write("Falha ao liberar visualizador.",ex);}}
  void SetImageControls(bool enabled){foreach(var button in new[]{RotateButton,FitButton,OriginalButton,ZoomPicker,ZoomOutButton,ZoomInButton,SlidesButton})button.IsEnabled=enabled;}
  async Task MoveAsync(int direction)
  {
@@ -377,7 +423,7 @@ public partial class MainWindow : Window
   var glass=new MenuItem{Header="Fundo transparente",IsCheckable=true,IsChecked=store.Settings.MediaGlass,IsEnabled=!StartupRecovery.SafeMode&&OperatingSystem.IsWindowsVersionAtLeast(10,0,17763),ToolTip=DesktopBackdrop.Describe(this)};
   glass.Click+=(_,_)=>{store.Settings.MediaGlass=glass.IsChecked;store.Save();UpdateMediaBackdrop(true);};menu.Items.Add(glass);
   var effect=new MenuItem{Header="Efeito do fundo"};
-  foreach(var option in new[]{("Nítido · mais transparente",true),("Acrílico · desfoque do Windows",false)})
+  foreach(var option in new[]{("Vidro suave · Windows 11",true),("Acrílico · desfoque do Windows",false)})
   {var value=option.Item2;var item=new MenuItem{Header=option.Item1,IsCheckable=true,IsChecked=store.Settings.MediaClearBackdrop==value};item.Click+=(_,_)=>{store.Settings.MediaClearBackdrop=value;store.Save();UpdateMediaBackdrop(true);};effect.Items.Add(item);}menu.Items.Add(effect);
   var dim=new MenuItem{Header="Transparência do fundo"};
   foreach(var option in new[]{("Máxima · 98%",98d),("Muito transparente · 90%",90d),("Equilibrado · 75%",75d),("Mais escuro · 40%",40d)})

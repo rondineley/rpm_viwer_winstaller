@@ -4,6 +4,7 @@ As versões abaixo foram preparadas neste atendimento. A aparência e a instala�
 
 | Versão | Alterações | Validação registrada |
 | --- | --- | --- |
+| 0.10.32 | Retira modo Accent que ficou preto; HostBackdropBrush no Windows 11, tintura direta e controles em camadas transparentes | Compilação e 10135 verificações; compositor/visual e instalação Windows pendentes |
 | 0.10.31 | Modo nítido sem desfoque forte do Acrylic, escolha salva de efeito e padrão extra de transparência 98% | Compilação e 10132 verificações; visual/instalação Windows pendentes |
 | 0.10.30 | Reduz camada escura do fundo, padrão de transparência 90% e opções até 98% com preferência salva | Compilação e 10126 verificações; desfoque/visual e instalação Windows pendentes |
 | 0.10.29 | Remove recurso ToolTip duplicado que bloqueava abertura, verifica XAML reais e isola recuperação por versão | Compilação e 10122 verificações; WPF/visual e instalação Windows pendentes |

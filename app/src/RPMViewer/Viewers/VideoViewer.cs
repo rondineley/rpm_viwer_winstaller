@@ -32,7 +32,7 @@ public sealed partial class VideoViewer : UserControl, IDisposable
  bool zoomAnimating=>zoom.Active;
  readonly System.Diagnostics.Stopwatch zoomClock=new();
  Window? hostWindow,controlsOwner;
- MediaFloatingPanel? controlsPanel;
+ MediaFloatingPanel? controlsPanel,previousPanel,nextPanel,statusPanel;
  string lastMediaDetails="";
  public event Action<string>? MediaDetailsChanged;
  static readonly Geometry PlayShape=Geometry.Parse("M5 3L13 8L5 13Z"),PauseShape=Geometry.Parse("M5 3V13 M11 3V13"),MutedShape=Geometry.Parse("M2 6H5L9 2V14L5 10H2Z M12 6L16 10 M16 6L12 10"),SoundShape=Geometry.Parse("M2 6H5L9 2V14L5 10H2Z M12 5Q16 8 12 11");
@@ -347,6 +347,12 @@ public sealed partial class VideoViewer : UserControl, IDisposable
   VolumePercent.SetBinding(TextBlock.TextProperty,new System.Windows.Data.Binding("Value"){Source=VolumeSlider,StringFormat="{0:0.#}%"});
   BrightnessPercent.SetBinding(TextBlock.TextProperty,new System.Windows.Data.Binding("Value"){Source=BrightnessSlider,StringFormat="{0:0.#}%"});
   controlsPanel=new MediaFloatingPanel(controlsOwner,ControlsSurface,keys:(sender,e)=>{if(controlsOwner is MainWindow main)main.MediaKeys(sender,e);},clear:true);
+  if(PreviousMediaButton.Parent is Panel previousParent)previousParent.Children.Remove(PreviousMediaButton);
+  if(NextMediaButton.Parent is Panel nextParent)nextParent.Children.Remove(NextMediaButton);
+  if(PlaybackStatus.Parent is Panel statusParent)statusParent.Children.Remove(PlaybackStatus);
+  previousPanel=new MediaFloatingPanel(controlsOwner,PreviousMediaButton,clear:true);
+  nextPanel=new MediaFloatingPanel(controlsOwner,NextMediaButton,clear:true);
+  statusPanel=new MediaFloatingPanel(controlsOwner,PlaybackStatus,passive:true);
   ControlsSurface.Visibility=Visibility.Visible;
   controlsOwner.LocationChanged+=PositionControlsPanel;controlsOwner.StateChanged+=PositionControlsPanel;
   PositionControlsPanel(null,EventArgs.Empty);
@@ -354,15 +360,22 @@ public sealed partial class VideoViewer : UserControl, IDisposable
  void PositionControlsPanel(object? sender,EventArgs e)
  {
   if(controlsPanel==null)return;
-  if(disposed||!IsLoaded||!IsVisible||VideoLayout.ActualWidth<=0||VideoLayout.ActualHeight<=0||controlsOwner?.WindowState==WindowState.Minimized){controlsPanel.Hide();return;}
+  if(disposed||!IsLoaded||!IsVisible||VideoLayout.ActualWidth<=0||VideoLayout.ActualHeight<=0||controlsOwner?.WindowState==WindowState.Minimized){controlsPanel.Hide();previousPanel?.Hide();nextPanel?.Hide();statusPanel?.Hide();return;}
   var bounds=MediaOverlayLayout.Calculate(VideoLayout.ActualWidth,VideoLayout.ActualHeight,audioOnly?520:600).Controls;
   controlsPanel.SetGlass(store.Settings.MediaGlass&&!StartupRecovery.SafeMode);
   controlsPanel.Place(VideoLayout,bounds.X,bounds.Y,bounds.Width,bounds.Height);
+  double middle=Math.Max(0,(VideoLayout.ActualHeight-40)/2);
+  previousPanel?.Place(VideoLayout,0,middle,42,40);
+  nextPanel?.Place(VideoLayout,Math.Max(0,VideoLayout.ActualWidth-42),middle,42,40);
+  if(PlaybackStatus.Visibility==Visibility.Visible)
+  {double width=Math.Min(620,Math.Max(1,VideoLayout.ActualWidth-84));statusPanel?.Place(VideoLayout,(VideoLayout.ActualWidth-width)/2,Math.Max(0,(VideoLayout.ActualHeight-120)/2),width,120);}
+  else statusPanel?.Hide();
  }
  void StopControlsPanel()
  {
   if(controlsOwner!=null){controlsOwner.LocationChanged-=PositionControlsPanel;controlsOwner.StateChanged-=PositionControlsPanel;controlsOwner=null;}
   controlsPanel?.Dispose();controlsPanel=null;
+  previousPanel?.Dispose();nextPanel?.Dispose();statusPanel?.Dispose();previousPanel=nextPanel=statusPanel=null;
  }
  void UpdateWheelRegion(object? sender,EventArgs e)
  {
