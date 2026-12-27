@@ -83,6 +83,11 @@ try
  var audiblePath=Path.Combine(root,"audible");var audible=new LibraryStore(audiblePath);
  audible.Settings.VideoVolumePercent=0;audible.Settings.VideoMuted=true;audible.Settings.LastAudibleVolumePercent=67.8;audible.Save();var audibleReopen=new LibraryStore(audiblePath);
  Check(PlaybackControls.StartVolume(audibleReopen.Settings.VideoVolumePercent??0,audibleReopen.Settings.LastAudibleVolumePercent)==67.8,"Último nível audível persiste mesmo após silenciar e zerar volume");
+ Check(Math.Abs(BackdropPolicy.TransparencyToDim(90)-.1)<1e-12,"Novo padrão usa somente 10% de escurecimento extra");
+ Check(BackdropPolicy.TransparencyToDim(98)<BackdropPolicy.TransparencyToDim(90)&&BackdropPolicy.TransparencyToDim(90)<BackdropPolicy.TransparencyToDim(40),"Mais transparência reduz a camada escura sem inverter opções");
+ var transparencyPath=Path.Combine(root,"transparency");var transparencyStore=new LibraryStore(transparencyPath);
+ Check(transparencyStore.Settings.MediaTransparencyPercent==90,"Preferências anteriores recebem padrão de 90% sem apagar outros ajustes");
+ transparencyStore.Settings.MediaTransparencyPercent=98;transparencyStore.Save();Check(new LibraryStore(transparencyPath).Settings.MediaTransparencyPercent==98,"Transparência escolhida persiste ao reabrir");
  var boostedStore=new LibraryStore(Path.Combine(root,"volume-boost"));boostedStore.Settings.VideoVolumePercent=175.5;boostedStore.Save();
  Check(new LibraryStore(Path.Combine(root,"volume-boost")).Settings.VideoVolumePercent==175.5,"Amplificação acima de 100% persiste ao reabrir");
  Check(PlaybackControls.LegacyVolume(50)==25,"Migração mantém volume anterior");

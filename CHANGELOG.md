@@ -4,6 +4,7 @@ As versões abaixo foram preparadas neste atendimento. A aparência e a instala�
 
 | Versão | Alterações | Validação registrada |
 | --- | --- | --- |
+| 0.10.30 | Reduz camada escura do fundo, padrão de transparência 90% e opções até 98% com preferência salva | Compilação e 10126 verificações; desfoque/visual e instalação Windows pendentes |
 | 0.10.29 | Remove recurso ToolTip duplicado que bloqueava abertura, verifica XAML reais e isola recuperação por versão | Compilação e 10122 verificações; WPF/visual e instalação Windows pendentes |
 | 0.10.28 | Interface verde #1ED760; nova mídia sem mudo no último nível audível; repetição local pelo input para evitar Stop/Play por ciclo | Compilação e 10114 verificações; visual/áudio/loop e instalação Windows pendentes |
 | 0.10.27 | Controles sem faixa de fundo com contraste individual; restaura último volume entre aberturas e corrige gravação de preferências em vídeos de rede | Compilação e 10107 verificações; visual/áudio e instalação Windows pendentes |

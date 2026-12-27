@@ -8,15 +8,15 @@ O RPM Viewer é um visualizador local para Windows 10 e 11 (64 bits). A interfac
 
 **[Baixar RPM Viewer 0.10.9 para Windows x64](https://github.com/rondineley/rpm_viwer_winstaller/releases/download/v0.10.9/RPMViewer-0.10.9-Setup-x64.exe)** · [Notas da versão e código-fonte](https://github.com/rondineley/rpm_viwer_winstaller/releases/tag/v0.10.9)
 
-## Atualização 0.10.29 — correção da inicialização
+## Atualização 0.10.30 — fundo mais transparente
 
-[**Baixar atualizador 0.10.29 x64**](https://github.com/rondineley/rpm_viwer_winstaller/raw/refs/heads/main/updates/v0.10.29/RPMViewer-0.10.29-Atualizar-x64.exe) · [Código](app/) · [Histórico](CHANGELOG.md) · [Notas](app/docs/ATUALIZACAO-0.10.29.md) · [Testes](app/docs/TESTES-0.10.29.md)
+[**Baixar atualizador 0.10.30 x64**](https://github.com/rondineley/rpm_viwer_winstaller/raw/refs/heads/main/updates/v0.10.30/RPMViewer-0.10.30-Atualizar-x64.exe) · [Código](app/) · [Histórico](CHANGELOG.md) · [Notas](app/docs/ATUALIZACAO-0.10.30.md) · [Testes](app/docs/TESTES-0.10.30.md)
 
-Remove o estilo ToolTip duplicado que impedia a abertura da versão 0.10.28. Inclui verificação dos XAML reais e recuperação separada por versão, para não desativar os efeitos por uma falha de atualização anterior. Mantém tema, áudio, repetição e configuração de vidro.
+Camada escura do fundo bem mais leve, com padrão 90% e opção ⋯ → Transparência do fundo → Máxima · 98%. Mantém desfoque, controles verdes e opacidade original da mídia. Percentuais referem-se à camada do aplicativo; o material do Windows também influencia o resultado.
 
-Exige base completa 0.10.0 a 0.10.28. Para instalação nova, use o Setup 0.10.9 acima e depois este atualizador. Feche o programa antes de atualizar.
+Exige base completa 0.10.0 a 0.10.29. Para instalação nova, use o Setup 0.10.9 acima e depois este atualizador. Feche o programa antes de atualizar.
 
-Compilação e 10122 verificações passaram; o teste detectava a duplicação antes da correção. Abertura WPF, visual e instalação Windows pendentes. Pacote em `updates/v0.10.29/`, sem nova GitHub Release. [Versões anteriores](updates/). Processo em [AGENTS.md](AGENTS.md).
+Compilação e 10126 verificações passaram. Visual/desfoque e instalação Windows pendentes. Pacote em `updates/v0.10.30/`, sem nova GitHub Release. [Versões anteriores](updates/). Processo em [AGENTS.md](AGENTS.md).
 
 ## Prévias da interface
 

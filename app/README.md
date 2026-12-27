@@ -1,6 +1,6 @@
-# RPM Viewer 0.10.29 — editores básicos offline próprios
+# RPM Viewer 0.10.30 — editores básicos offline próprios
 
-Atualização 0.10.29: corrige falha de abertura por estilo ToolTip duplicado e mantém a recuperação isolada por versão. Veja docs/ATUALIZACAO-0.10.29.md. Teste gráfico no Windows pendente.
+Atualização 0.10.30: fundo com menos escurecimento, padrão de transparência 90% e opção máxima de 98%, mantendo o desfoque. Veja docs/ATUALIZACAO-0.10.30.md. Teste gráfico no Windows pendente.
 
 Interface de mídia: fundo de vidro escurecido, cabeçalho transparente de 24 unidades, navegação lateral e botão Centralizar. Rodapé das imagens sem cápsula; controles de vídeo em painel de até 440 × 64 unidades.
 
@@ -18,7 +18,7 @@ Windows x64, C#/.NET 8 e WPF. Imagens, vídeos, áudio, PDFs, texto/código e ed
 
 **Não instala nem depende de LibreOffice ou Microsoft Office. Os documentos ficam no computador.** O instalador inclui .NET e LibVLC. Inclui também o instalador offline do WebView2 para configuração automática quando ausente. Instalação e uso básico não precisam de internet; os editores Office nativos não usam WebView2 nem rede.
 
-Se já instalou a versão 0.10.0, feche o aplicativo e execute `RPMViewer-0.10.29-Atualizar-x64.exe`. Ele confirma a instalação base antes de copiar a aplicação, exige a base completa e não inclui nem baixa dependências. Para instalação nova, compile o instalador completo conforme build.ps1. O pacote pequeno exige uma base completa já instalada (0.10.0 a 0.10.28). Não exige SDK, Node, Python, terminal ou cadastro para usar.
+Se já instalou a versão 0.10.0, feche o aplicativo e execute `RPMViewer-0.10.30-Atualizar-x64.exe`. Ele confirma a instalação base antes de copiar a aplicação, exige a base completa e não inclui nem baixa dependências. Para instalação nova, compile o instalador completo conforme build.ps1. O pacote pequeno exige uma base completa já instalada (0.10.0 a 0.10.29). Não exige SDK, Node, Python, terminal ou cadastro para usar.
 
 ## O que esta edição faz
 

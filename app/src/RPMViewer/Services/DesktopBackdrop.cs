@@ -64,7 +64,7 @@ public static class DesktopBackdrop
   try
   {
    // Windows 11 22H2 removed classic state 3. State 4 uses a low-alpha ABGR tint.
-   var accent=new Accent{State=enabled?(OperatingSystem.IsWindowsVersionAtLeast(10,0,22621)?4:3):0,Flags=enabled?4:0,Color=enabled?0x30080808u:0};
+   var accent=new Accent{State=enabled?(OperatingSystem.IsWindowsVersionAtLeast(10,0,22621)?4:3):0,Flags=enabled?4:0,Color=enabled?0x10080808u:0};
    Marshal.StructureToPtr(accent,memory,false);
    var data=new CompositionData{Attribute=19,Data=memory,Size=(nuint)Marshal.SizeOf<Accent>()};
    return SetWindowCompositionAttribute(handle,ref data);

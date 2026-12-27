@@ -198,7 +198,7 @@ public partial class MainWindow : Window
   bool glass=DesktopBackdrop.Apply(this,media&&store.Settings.MediaGlass&&!StartupRecovery.SafeMode,refresh);
   Background=glass?Brushes.Transparent:Brushes.Black;
   ViewerHost.Background=Brushes.Transparent;
-  WindowFrame.Background=glass?new SolidColorBrush(Color.FromArgb((byte)Math.Round(BackdropPolicy.TintOpacity(DesktopBackdrop.UsesSystemAcrylic(this),store.Settings.MediaBackdropDim)*255),12,14,16)):Brushes.Transparent;
+  WindowFrame.Background=glass?new SolidColorBrush(Color.FromArgb((byte)Math.Round(BackdropPolicy.TintOpacity(DesktopBackdrop.UsesSystemAcrylic(this),BackdropPolicy.TransparencyToDim(store.Settings.MediaTransparencyPercent))*255),12,14,16)):Brushes.Transparent;
   WindowFrame.CornerRadius=new CornerRadius(WindowState==WindowState.Normal?10:0);
   WindowFrame.BorderThickness=new Thickness(!media&&WindowState==WindowState.Normal?1:0);
   DesktopBackdrop.ApplyCorners(this);
@@ -376,9 +376,9 @@ public partial class MainWindow : Window
   Item("Nova janela · Ctrl+N",NewWindow);
   var glass=new MenuItem{Header="Fundo transparente com desfoque",IsCheckable=true,IsChecked=store.Settings.MediaGlass,IsEnabled=!StartupRecovery.SafeMode&&OperatingSystem.IsWindowsVersionAtLeast(10,0,17763),ToolTip=DesktopBackdrop.Describe(this)};
   glass.Click+=(_,_)=>{store.Settings.MediaGlass=glass.IsChecked;store.Save();UpdateMediaBackdrop(true);};menu.Items.Add(glass);
-  var dim=new MenuItem{Header="Escurecimento do fundo"};
-  foreach(var option in new[]{("Suave",.45),("Como a referência",.64),("Mais escuro",.78)})
-  {var value=option.Item2;var item=new MenuItem{Header=option.Item1,IsCheckable=true,IsChecked=Math.Abs(store.Settings.MediaBackdropDim-value)<.01};item.Click+=(_,_)=>{store.Settings.MediaBackdropDim=value;store.Save();UpdateMediaBackdrop();};dim.Items.Add(item);}menu.Items.Add(dim);
+  var dim=new MenuItem{Header="Transparência do fundo"};
+  foreach(var option in new[]{("Máxima · 98%",98d),("Muito transparente · 90%",90d),("Equilibrado · 75%",75d),("Mais escuro · 40%",40d)})
+  {var value=option.Item2;var item=new MenuItem{Header=option.Item1,IsCheckable=true,IsChecked=Math.Abs(store.Settings.MediaTransparencyPercent-value)<.01};item.Click+=(_,_)=>{store.Settings.MediaTransparencyPercent=value;store.Save();UpdateMediaBackdrop();};dim.Items.Add(item);}menu.Items.Add(dim);
   Item("Reaplicar efeito do fundo",()=>UpdateMediaBackdrop(true));
   Item("Informações sobre o fundo…",()=>MessageBox.Show(this,DesktopBackdrop.Describe(this)+"\n\nWindows: "+Environment.OSVersion.Version+"\nO retorno da API não confirma o resultado visual. Economia de energia, RDP e políticas do sistema podem alterar o efeito.","Fundo de vidro"));
   Item("Miniaturas no Explorador…",()=>MessageBox.Show(this,"No Explorador do Windows, use a exibição de ícones médios, grandes ou extragrandes.\n\nEm Opções de Pasta > Modo de Exibição, deixe desmarcada a opção ‘Sempre mostrar ícones, nunca miniaturas’. Para ver o símbolo pequeno do RPM sobre a prévia, defina o RPM Viewer como aplicativo padrão para o formato e habilite ‘Exibir ícone de arquivo nas miniaturas’.\n\nApós instalar, pressione F5 ou reabra a pasta. Documentos sem prévia incorporada usam uma miniatura textual quando disponível. Arquivos protegidos, inválidos ou que excedam os limites ficam com o ícone normal. Provedores de miniaturas já registrados são preservados.","Miniaturas do Windows"));
