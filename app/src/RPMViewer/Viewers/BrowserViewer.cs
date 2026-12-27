@@ -12,6 +12,7 @@ public sealed class BrowserViewer : UserControl, IDisposable
 {
  readonly WebView2 web=new(){AllowExternalDrop=false}; readonly string source; readonly CancellationToken token;
  string? asset; string mime=""; bool disposed; ulong? activeNavigation;
+ ImageWindowRegion? imageRegion;
  public event Action<int>? NavigateImage;
  public event Action<int,int,int>? ImageStateChanged;
  public event Action? Ready;
@@ -23,10 +24,12 @@ public sealed class BrowserViewer : UserControl, IDisposable
   Loaded-=Load;
   try
   {
+   if(FileKinds.Kind(source)=="Imagens"){imageRegion=new ImageWindowRegion(()=>web.Handle);imageRegion.HideUntilReady();}
    var env=await BrowserEnvironment.GetAsync(token);
    if(disposed)return;
    await web.EnsureCoreWebView2Async(env); if(disposed)return; token.ThrowIfCancellationRequested();
-   var core=web.CoreWebView2;
+   var core=web.CoreWebView2;imageRegion?.HideUntilReady();
+   web.SizeChanged+=(_,_)=>{if(imageRegion?.Clip is {} clip)imageRegion.Update(clip);};
    if(System.IO.Path.GetExtension(source).Equals(".pdf",StringComparison.OrdinalIgnoreCase))core.Profile.PreferredColorScheme=CoreWebView2PreferredColorScheme.Dark;
    core.Profile.PreferredColorScheme=CoreWebView2PreferredColorScheme.Dark;
    await core.AddScriptToExecuteOnDocumentCreatedAsync(WebAppearance.DarkScrollbars);if(disposed)return;
@@ -58,7 +61,7 @@ public sealed class BrowserViewer : UserControl, IDisposable
     {try{a.Response=core.Environment.CreateWebResourceResponse(File.OpenRead(asset),200,"OK","Content-Type: "+mime);}catch{a.Response=core.Environment.CreateWebResourceResponse(null,404,"Not Found","");}}
     else if(a.Request.Uri.StartsWith("http",StringComparison.OrdinalIgnoreCase))a.Response=core.Environment.CreateWebResourceResponse(null,403,"Local only","");
    };
-   core.WebMessageReceived+=(_,a)=>{if(disposed||token.IsCancellationRequested)return;var m=a.TryGetWebMessageAsString();if(m=="imageready")Ready?.Invoke();if(m=="next")NavigateImage?.Invoke(1);if(m=="prev")NavigateImage?.Invoke(-1);if(m=="slides")ToggleSlides?.Invoke();if(m.StartsWith("key:"))Shortcut?.Invoke(m[4..]);if(m.StartsWith("state:")){var v=m[6..].Split(',');if(v.Length==3&&int.TryParse(v[0],out var w)&&int.TryParse(v[1],out var h)&&int.TryParse(v[2],out var z))ImageStateChanged?.Invoke(w,h,z);}};
+   core.WebMessageReceived+=(_,a)=>{if(disposed||token.IsCancellationRequested)return;var m=a.TryGetWebMessageAsString();if(ImageViewportClip.TryParse(m,out var clip)){imageRegion?.Update(clip);return;}if(m=="imageerror"){imageRegion?.Restore();return;}if(m=="imageready")Ready?.Invoke();if(m=="next")NavigateImage?.Invoke(1);if(m=="prev")NavigateImage?.Invoke(-1);if(m=="slides")ToggleSlides?.Invoke();if(m.StartsWith("key:"))Shortcut?.Invoke(m[4..]);if(m.StartsWith("state:")){var v=m[6..].Split(',');if(v.Length==3&&int.TryParse(v[0],out var w)&&int.TryParse(v[1],out var h)&&int.TryParse(v[2],out var z))ImageStateChanged?.Invoke(w,h,z);}};
    if(System.IO.Path.GetExtension(source).Equals(".pdf",StringComparison.OrdinalIgnoreCase)) {web.Source=new Uri(source);return;}
    if(FileKinds.Kind(source)=="Imagens")
    {
@@ -78,6 +81,18 @@ public sealed class BrowserViewer : UserControl, IDisposable
   catch(OperationCanceledException){if(!disposed)Content=new TextBlock{Text="Leitura cancelada.",Margin=new Thickness(30)};}
   catch(Exception ex) when(ex is not OutOfMemoryException){AppLog.Write("Falha no leitor de conteúdo.",ex);if(!disposed)Content=new TextBlock{Text="Não foi possível abrir o conteúdo.\n"+ex.Message+(WebRuntime.BundledPath==null?"\nPara PDFs e imagens animadas/WEBP, é necessário o Microsoft Edge WebView2 Runtime.":"\nMantenha a pasta WebView2Runtime ao lado do EXE. No Windows 10, use uma pasta local em disco NTFS."),TextWrapping=TextWrapping.Wrap,Margin=new Thickness(30)};}
  }
+ public bool ForwardOutsideWheel(int delta,Point point)
+ {
+  if(disposed||imageRegion?.Clip is not {} clip||web.CoreWebView2==null||ActualWidth<=0||ActualHeight<=0)return false;
+  double x=point.X*clip.ViewWidth/ActualWidth,y=point.Y*clip.ViewHeight/ActualHeight;
+  if(x<0||y<0||x>=clip.ViewWidth||y>=clip.ViewHeight||clip.Contains(x,y))return false;
+  _=ForwardWheelAsync(delta,x,y);return true;
+ }
+ async Task ForwardWheelAsync(int delta,double x,double y)
+ {
+  try{await web.ExecuteScriptAsync("viewerWheel("+string.Join(",",new[]{(double)delta,x,y}.Select(v=>v.ToString(System.Globalization.CultureInfo.InvariantCulture)))+")");}
+  catch(Exception ex)when(ex is not OutOfMemoryException){if(!disposed)AppLog.Write("Zoom nas margens da imagem.",ex);}
+ }
  public async Task CommandAsync(string command)
  {
   if(disposed||web.CoreWebView2==null)return;
@@ -90,7 +105,7 @@ public sealed class BrowserViewer : UserControl, IDisposable
   if(!disposed&&web.CoreWebView2!=null)web.CoreWebView2.ShowPrintUI(CoreWebView2PrintDialogKind.System);
   return Task.CompletedTask;
  }
- public void Dispose(){disposed=true;web.Dispose();}
+ public void Dispose(){imageRegion?.Dispose();imageRegion=null;disposed=true;web.Dispose();}
  const string ImageHtml="""
  <!doctype html><html lang="pt-BR"><meta charset="utf-8"><style>
  *{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;background:transparent;color:#ddd;font:13px Segoe UI;overflow:hidden}
@@ -101,12 +116,16 @@ public sealed class BrowserViewer : UserControl, IDisposable
  @media print{body,#stage{overflow:visible;background:white}#stage{position:static;height:95vh}.arrow{display:none}img{max-width:100%;max-height:95vh;position:static;display:block;margin:auto;transform:none!important;object-fit:contain;background:none;outline:none!important}}
  </style><div id="stage"><img id="photo" src="https://rpm.local/asset" draggable="false"><button class="arrow prev" title="Imagem anterior" onclick="parentNav(-1)"><svg width="14" height="14" viewBox="0 0 16 16"><path d="M10 3L5 8L10 13" fill="none" stroke="currentColor" stroke-width="1.2"/></svg></button><button class="arrow next" title="Próxima imagem" onclick="parentNav(1)"><svg width="14" height="14" viewBox="0 0 16 16"><path d="M6 3L11 8L6 13" fill="none" stroke="currentColor" stroke-width="1.2"/></svg></button><div id="error">Imagem inválida ou formato não suportado</div></div><script>
  let s=1,r=0,x=0,y=0,drag=null,mode='fit';const p=document.querySelector('#photo'),stage=document.querySelector('#stage');
- function draw(){p.style.transform=`translate(-50%,-50%) translate(${x}px,${y}px) rotate(${r}deg) scale(${s})`;chrome.webview.postMessage('state:'+p.naturalWidth+','+p.naturalHeight+','+Math.round(s*100))}
+ let clipQueued=false,firstClip=true;
+ function reportClip(){const q=p.getBoundingClientRect();chrome.webview.postMessage('clip:'+q.left+','+q.top+','+q.right+','+q.bottom+','+stage.clientWidth+','+stage.clientHeight)}
+ function queueClip(){if(firstClip){firstClip=false;reportClip();return}if(clipQueued)return;clipQueued=true;requestAnimationFrame(()=>{clipQueued=false;reportClip()})}
+ function draw(){p.style.transform=`translate(-50%,-50%) translate(${x}px,${y}px) rotate(${r}deg) scale(${s})`;chrome.webview.postMessage('state:'+p.naturalWidth+','+p.naturalHeight+','+Math.round(s*100));queueClip()}
  function fit(fill){drag=null;mode=fill?'fill':'fit';let w=r%180?p.naturalHeight:p.naturalWidth,h=r%180?p.naturalWidth:p.naturalHeight;if(!w||!h)return;s=(fill?Math.max:Math.min)(stage.clientWidth/w,stage.clientHeight/h);x=0;y=fill?0:(h*s-stage.clientHeight)/2;draw()}
  function setZoom(percent){mode='manual';s=Math.max(.01,Math.min(30,percent/100));x=y=0;draw()}
  function viewerCommand(c){if(c==='fit')fit(false);if(c==='fill')fit(true);if(c==='original'){mode='manual';s=1;x=y=0;draw()}if(c==='rotate'||c==='rotateleft'){r=(r+(c==='rotate'?90:270))%360;fit(false)}if(c==='in'||c==='out'){mode='manual';s=Math.max(.01,Math.min(30,s*(c==='in'?1.1:1/1.1)));draw()}}
- p.onload=()=>{fit(false);chrome.webview.postMessage('imageready')};p.onerror=()=>{document.querySelector('#error').style.display='flex';p.style.display='none'};
- stage.onwheel=e=>{mode='manual';e.preventDefault();let old=s;s=Math.max(.01,Math.min(30,s*(e.deltaY<0?1.1:1/1.1)));let px=e.clientX-stage.clientWidth/2,py=e.clientY-stage.clientHeight/2;x=px-(px-x)*s/old;y=py-(py-y)*s/old;draw()};
+ p.onload=()=>{fit(false);chrome.webview.postMessage('imageready')};p.onerror=()=>{chrome.webview.postMessage('imageerror');document.querySelector('#error').style.display='flex';p.style.display='none'};
+ function viewerWheel(delta,cx,cy){mode='manual';let old=s;s=Math.max(.01,Math.min(30,s*(delta>0?1.1:1/1.1)));let px=cx-stage.clientWidth/2,py=cy-stage.clientHeight/2;x=px-(px-x)*s/old;y=py-(py-y)*s/old;draw()}
+ stage.onwheel=e=>{e.preventDefault();viewerWheel(-e.deltaY,e.clientX,e.clientY)};
  stage.onpointerdown=e=>{if(e.target?.closest('button'))return;mode='manual';drag=[e.clientX-x,e.clientY-y];stage.setPointerCapture(e.pointerId)};stage.onpointermove=e=>{if(drag){x=e.clientX-drag[0];y=e.clientY-drag[1];draw()}};stage.onpointerup=()=>drag=null;stage.onpointercancel=()=>drag=null;
  function parentNav(n){chrome.webview.postMessage(n>0?'next':'prev')}
  function slides(){chrome.webview.postMessage('slides')}

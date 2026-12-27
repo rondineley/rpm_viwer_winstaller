@@ -10,11 +10,20 @@ public sealed class ImageViewer : UserControl, IDisposable
 {
  sealed class Surface : FrameworkElement
  {
-  public DecodedImage? Image;public double Zoom=1,Angle,X,Y;
+  public string? Error;public DecodedImage? Image;public double Zoom=1,Angle,X,Y;
   protected override Size MeasureOverride(Size available)=>new(double.IsInfinity(available.Width)?0:available.Width,double.IsInfinity(available.Height)?0:available.Height);
   protected override void OnRender(DrawingContext dc)
   {
-   dc.DrawRectangle(Brushes.Transparent,null,new Rect(RenderSize));if(Image==null)return;
+   dc.DrawRectangle(Brushes.Transparent,null,new Rect(RenderSize));
+   if(Image==null)
+   {
+    if(Error!=null)
+    {
+     var text=new FormattedText(Error,System.Globalization.CultureInfo.CurrentCulture,FlowDirection.LeftToRight,new Typeface("Segoe UI"),14,UiColors.GreenBrush,VisualTreeHelper.GetDpi(this).PixelsPerDip){MaxTextWidth=Math.Max(1,Math.Min(620,ActualWidth-40))};
+     dc.DrawText(text,new Point(Math.Max(20,(ActualWidth-text.Width)/2),Math.Max(20,(ActualHeight-text.Height)/2)));
+    }
+    return;
+   }
    dc.PushClip(new RectangleGeometry(new Rect(RenderSize)));
    dc.PushTransform(new TranslateTransform(RenderSize.Width/2+X,RenderSize.Height/2+Y));
    dc.PushTransform(new RotateTransform(Angle));dc.PushTransform(new ScaleTransform(Zoom,Zoom));
@@ -22,6 +31,7 @@ public sealed class ImageViewer : UserControl, IDisposable
    dc.Pop();dc.Pop();dc.Pop();dc.Pop();
   }
  }
+ MediaFloatingPanel? imagePanel;Window? owner;
  readonly Surface surface=new();readonly string path;readonly CancellationToken token;
  readonly CancellationTokenSource animationCancel=new();Task? animation;
  bool disposed,dragging,upgrading,animatedWebp;string mode="fit";Point origin;double startX,startY;
@@ -29,20 +39,16 @@ public sealed class ImageViewer : UserControl, IDisposable
  public ImageViewer(string file,CancellationToken cancellation)
  {
   path=file;token=cancellation;Background=Brushes.Transparent;HorizontalContentAlignment=HorizontalAlignment.Stretch;VerticalContentAlignment=VerticalAlignment.Stretch;Content=surface;Focusable=true;Loaded+=Load;
+  LayoutUpdated+=PositionPanel;Unloaded+=(_,_)=>StopPanel();
   surface.SizeChanged+=(_,_)=>{if(mode!="manual")Fit(mode=="fill");else Draw();};
-  surface.PreviewMouseWheel+=(_,e)=>
-  {
-   if(surface.Image==null)return;e.Handled=true;mode="manual";
-   var p=e.GetPosition(surface);
-   (surface.Zoom,surface.X,surface.Y)=MediaZoomGeometry.At(surface.Zoom,surface.X,surface.Y,p.X-surface.ActualWidth/2,p.Y-surface.ActualHeight/2,e.Delta);Draw();_=EnsureDetailAsync();
-  };
+  surface.PreviewMouseWheel+=Wheel;PreviewMouseWheel+=Wheel;
   surface.MouseLeftButtonDown+=(_,e)=>{if(surface.Image==null)return;Focus();dragging=true;origin=e.GetPosition(surface);startX=surface.X;startY=surface.Y;surface.CaptureMouse();surface.Cursor=Cursors.SizeAll;e.Handled=true;};
   surface.MouseMove+=(_,e)=>{if(!dragging)return;var p=e.GetPosition(surface);surface.X=startX+p.X-origin.X;surface.Y=startY+p.Y-origin.Y;Draw();};
   surface.MouseLeftButtonUp+=(_,_)=>surface.ReleaseMouseCapture();surface.LostMouseCapture+=(_,_)=>{dragging=false;surface.Cursor=Cursors.Arrow;};
  }
  async void Load(object sender,RoutedEventArgs e)
  {
-  Loaded-=Load;
+  Loaded-=Load;StartPanel();
   try
   {
    if(System.IO.Path.GetExtension(path).Equals(".webp",StringComparison.OrdinalIgnoreCase))
@@ -52,7 +58,31 @@ public sealed class ImageViewer : UserControl, IDisposable
    surface.Image=bitmap;Fit(false);Ready?.Invoke();
   }
   catch(OperationCanceledException){}
-  catch(Exception ex)when(ex is not OutOfMemoryException){if(!disposed)Content=new TextBlock{Text="Não foi possível abrir a imagem.\n"+ex.Message,TextWrapping=TextWrapping.Wrap,Margin=new Thickness(30)};AppLog.Write("Falha ao decodificar imagem.",ex);}
+  catch(Exception ex)when(ex is not OutOfMemoryException){if(!disposed){surface.Error="Não foi possível abrir a imagem.\n"+ex.Message;surface.InvalidateVisual();}AppLog.Write("Falha ao decodificar imagem.",ex);}
+ }
+ void Wheel(object sender,MouseWheelEventArgs e)
+ {
+  if(surface.Image==null)return;e.Handled=true;mode="manual";
+  var p=e.GetPosition(surface);
+  (surface.Zoom,surface.X,surface.Y)=MediaZoomGeometry.At(surface.Zoom,surface.X,surface.Y,p.X-surface.ActualWidth/2,p.Y-surface.ActualHeight/2,e.Delta);Draw();_=EnsureDetailAsync();
+ }
+ void StartPanel()
+ {
+  if(disposed||imagePanel!=null)return;owner=Window.GetWindow(this);if(owner==null)return;
+  Content=null;
+  imagePanel=new MediaFloatingPanel(owner,surface,keys:(sender,e)=>{if(owner is MainWindow main)main.MediaKeys(sender,e);},clear:true,behindOverlays:true);
+  owner.LocationChanged+=PositionPanel;owner.StateChanged+=PositionPanel;PositionPanel(null,EventArgs.Empty);
+ }
+ void PositionPanel(object? sender,EventArgs e)
+ {
+  if(imagePanel==null)return;
+  if(disposed||!IsLoaded||!IsVisible||ActualWidth<=0||ActualHeight<=0){imagePanel.Hide();return;}
+  imagePanel.Place(this,0,0,ActualWidth,ActualHeight);
+ }
+ void StopPanel()
+ {
+  if(owner!=null){owner.LocationChanged-=PositionPanel;owner.StateChanged-=PositionPanel;owner=null;}
+  imagePanel?.Dispose();imagePanel=null;
  }
  async Task PlayWebpAsync()
  {
@@ -115,5 +145,5 @@ public sealed class ImageViewer : UserControl, IDisposable
   var dialog=new PrintDialog();if(dialog.ShowDialog()==true)
   {var sheet=new Image{Source=surface.Image.Bitmap,Stretch=Stretch.Uniform,Width=dialog.PrintableAreaWidth,Height=dialog.PrintableAreaHeight};sheet.Measure(new Size(sheet.Width,sheet.Height));sheet.Arrange(new Rect(0,0,sheet.Width,sheet.Height));dialog.PrintVisual(sheet,System.IO.Path.GetFileName(path));}
  }
- public void Dispose(){disposed=true;animationCancel.Cancel();if(animation==null)animationCancel.Dispose();else _=animation.ContinueWith(_=>animationCancel.Dispose(),TaskScheduler.Default);surface.ReleaseMouseCapture();surface.Image=null;surface.InvalidateVisual();}
+ public void Dispose(){disposed=true;StopPanel();animationCancel.Cancel();if(animation==null)animationCancel.Dispose();else _=animation.ContinueWith(_=>animationCancel.Dispose(),TaskScheduler.Default);surface.ReleaseMouseCapture();surface.Image=null;surface.InvalidateVisual();}
 }

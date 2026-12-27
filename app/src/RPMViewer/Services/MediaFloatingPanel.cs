@@ -10,13 +10,13 @@ namespace RPMViewer.Services;
 internal sealed class MediaFloatingPanel : IDisposable
 {
  readonly Window window;
- readonly bool passive,clear;
+ readonly bool passive,clear,behindOverlays;
  bool closed,glass,positioning;
  bool? appliedGlass;
  (int Width,int Height,int Radius)? roundedRegion;
- public MediaFloatingPanel(Window owner,FrameworkElement content,bool passive=false,KeyEventHandler? keys=null,bool clear=false)
+ public MediaFloatingPanel(Window owner,FrameworkElement content,bool passive=false,KeyEventHandler? keys=null,bool clear=false,bool behindOverlays=false)
  {
-  this.passive=passive;this.clear=clear;
+  this.passive=passive;this.clear=clear;this.behindOverlays=behindOverlays;
   window=new Window{Owner=owner,Content=content,WindowStyle=WindowStyle.None,ResizeMode=ResizeMode.NoResize,
    AllowsTransparency=passive||clear,Background=Brushes.Transparent,ShowInTaskbar=false,ShowActivated=false,
    Width=1,Height=1,Title=passive?"RPM Viewer · Informações":"RPM Viewer · Reprodução"};
@@ -54,6 +54,13 @@ internal sealed class MediaFloatingPanel : IDisposable
   if(Math.Abs(window.Width-width)>.1)window.Width=Math.Max(1,width);
   if(Math.Abs(window.Height-height)>.1)window.Height=Math.Max(1,height);
   if(!window.IsVisible)window.Show();
+  if(behindOverlays)
+  {
+   var hwnd=new WindowInteropHelper(window).Handle;var owner=new WindowInteropHelper(window.Owner).Handle;
+   var lowest=GetWindow(owner,3); // GW_HWNDPREV: the nearest window above the owner.
+   if(lowest!=0&&lowest!=hwnd&&GetWindow(lowest,4)==owner)
+    SetWindowPos(hwnd,lowest,0,0,0,0,0x0001|0x0002|0x0010|0x0200);
+  }
   RoundPanel();
   }
   finally{positioning=false;}
@@ -72,6 +79,8 @@ internal sealed class MediaFloatingPanel : IDisposable
  }
  public void Hide(){if(!closed&&window.IsVisible)window.Hide();}
  public void Dispose(){if(!closed){window.Content=null;window.Close();}}
+ [DllImport("user32.dll")] static extern nint GetWindow(nint window,uint command);
+ [DllImport("user32.dll")] [return:MarshalAs(UnmanagedType.Bool)] static extern bool SetWindowPos(nint hwnd,nint after,int x,int y,int width,int height,uint flags);
  [DllImport("gdi32.dll")] static extern nint CreateRoundRectRgn(int left,int top,int right,int bottom,int ellipseWidth,int ellipseHeight);
  [DllImport("user32.dll")] static extern int SetWindowRgn(nint hwnd,nint region,[MarshalAs(UnmanagedType.Bool)] bool redraw);
  [DllImport("gdi32.dll")] [return:MarshalAs(UnmanagedType.Bool)] static extern bool DeleteObject(nint handle);

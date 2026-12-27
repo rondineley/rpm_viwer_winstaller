@@ -32,6 +32,7 @@ public partial class MainWindow : Window
  public MainWindow()
  {
   InitializeComponent();RefreshRecent();SetDisplayMode(false);
+  PreviewMouseWheel+=(_,e)=>{if(viewer is BrowserViewer browser&&current!=null&&FileKinds.Kind(current)=="Imagens"&&browser.ForwardOutsideWheel(e.Delta,e.GetPosition(browser)))e.Handled=true;};
   Closing+=(_,e)=>
   {
    if(checkingClose){e.Cancel=true;return;}
@@ -195,7 +196,7 @@ public partial class MainWindow : Window
  }
  void UpdateMediaBackdrop(bool refresh=false)
  {
-  bool media=displaying&&(viewer is BrowserViewer&&current!=null&&FileKinds.Kind(current)=="Imagens"||viewer is VideoViewer&&(internetSource!=null||current!=null&&FileKinds.Kind(current)=="Vídeos"));
+  bool media=displaying&&BackdropPolicy.UsesMediaBackdrop(current==null?null:FileKinds.Kind(current),viewer is ImageViewer,viewer is BrowserViewer,viewer is VideoViewer,internetSource!=null);
   bool glass=DesktopBackdrop.Apply(this,media&&store.Settings.MediaGlass&&!StartupRecovery.SafeMode,refresh,store.Settings.MediaClearBackdrop);
   Background=glass?Brushes.Transparent:Brushes.Black;
   ViewerHost.Background=Brushes.Transparent;

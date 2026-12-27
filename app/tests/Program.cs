@@ -99,6 +99,19 @@ try
  Check(BackdropPolicy.Select(19045,true,()=>throw new Exception(),()=>throw new Exception(),()=>true)==BackdropPolicy.Engine.LegacyAccent,"Windows 10 não tenta HostBackdropBrush exclusivo de Windows 11");
  Check(BackdropPolicy.Select(22000,true,()=>true,()=>throw new Exception(),()=>throw new Exception())==BackdropPolicy.Engine.HostBrush,"Windows 11 inicial usa host backdrop sem depender de Acrylic 22H2");
  Check(BackdropPolicy.Select(26100,true,()=>false,()=>false,()=>false)==BackdropPolicy.Engine.None,"Rejeição dos mecanismos não é reportada como vidro ativo");
+ Check(BackdropPolicy.UsesMediaBackdrop("Imagens",true,false,false,false),"Imagem nativa ativa o mesmo fundo de mídia usado pelos vídeos");
+ Check(BackdropPolicy.UsesMediaBackdrop("Imagens",false,true,false,false),"GIF/leitor de imagem alternativo também ativa fundo de mídia");
+ Check(BackdropPolicy.UsesMediaBackdrop("Vídeos",false,false,true,false)&&BackdropPolicy.UsesMediaBackdrop(null,false,false,true,true),"Vídeo local e link conservam fundo de mídia");
+ Check(!BackdropPolicy.UsesMediaBackdrop("PDFs",false,true,false,false)&&!BackdropPolicy.UsesMediaBackdrop("Áudios",false,false,true,false)&&!BackdropPolicy.UsesMediaBackdrop("Imagens",false,false,false,false),"PDF, áudio e ausência de leitor não recebem superfície acima do conteúdo");
+ Check(ImageViewportClip.TryParse("clip:480,0,1440,1080,1920,1080",out var clipPortraitRegion),"Lê quadro retrato da página de imagem");
+ Check(clipPortraitRegion.ToPixels(1920,1080)==new ImageViewportClip.Pixels(480,0,1440,1080),"Janela nativa fica só no quadro da foto, sem ocupar as laterais");
+ Check(clipPortraitRegion.ToPixels(2880,1620)==new ImageViewportClip.Pixels(720,0,2160,1620),"Escala CSS para pixels de janela em DPI 150%");
+ Check(clipPortraitRegion.Contains(500,300)&&!clipPortraitRegion.Contains(50,300)&&!clipPortraitRegion.Contains(1450,300),"Distingue foto das margens para encaminhar zoom sem duplicar eventos");
+ Check(ImageViewportClip.TryParse("clip:-500,-400,2200,1400,1920,1080",out var clipLargeRegion)&&clipLargeRegion.ToPixels(1920,1080)==new ImageViewportClip.Pixels(0,0,1920,1080),"Foto ampliada usa apenas região visível, sem coordenadas fora da janela");
+ Check(ImageViewportClip.TryParse("clip:2100,0,2600,900,1920,1080",out var clipPannedRegion)&&clipPannedRegion.ToPixels(1920,1080).Left==1920&&clipPannedRegion.ToPixels(1920,1080).Right==1920,"Foto arrastada para fora não mantém uma margem nativa preta");
+ Check(ImageViewportClip.TryParse("clip:0,270,1920,810,1920,1080",out var clipLandscapeRegion)&&clipLandscapeRegion.ToPixels(1920,1080)==new ImageViewportClip.Pixels(0,270,1920,810),"Foto horizontal libera também as margens superior e inferior");
+ foreach(var clipMalformedMessage in new[]{"clip:NaN,0,5,5,10,10","clip:0,0,Infinity,5,10,10","clip:0,0,5,5,0,10","clip:5,0,2,5,10,10","clip:0,0,1,1,10","state:0,0,1,1,10,10"})
+  Check(!ImageViewportClip.TryParse(clipMalformedMessage,out _),"Região inválida não altera janela nativa: "+clipMalformedMessage);
  var boostedStore=new LibraryStore(Path.Combine(root,"volume-boost"));boostedStore.Settings.VideoVolumePercent=175.5;boostedStore.Save();
  Check(new LibraryStore(Path.Combine(root,"volume-boost")).Settings.VideoVolumePercent==175.5,"Amplificação acima de 100% persiste ao reabrir");
  Check(PlaybackControls.LegacyVolume(50)==25,"Migração mantém volume anterior");
