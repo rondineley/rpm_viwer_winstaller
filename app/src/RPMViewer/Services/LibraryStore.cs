@@ -13,7 +13,8 @@ public sealed class Preferences
  public double? VideoVolumePercent {get;set;}
  public double VideoBrightnessPercent {get;set;} = 100;
  public bool MediaGlass {get;set;} = true;
- public double MediaTransparencyPercent {get;set;} = 90;
+ public bool MediaClearBackdrop {get;set;} = true;
+ public double MediaTransparencyPercent {get;set;} = 98;
  public double MediaBackdropDim {get;set;} = .64;
  public double LastAudibleVolumePercent {get;set;} = 50;
  public bool VideoMuted {get;set;}
@@ -74,7 +75,7 @@ public sealed class LibraryStore
   foreach(var entry in (Settings.Positions??new()).TakeLast(1000))if(!string.IsNullOrWhiteSpace(entry.Key)&&entry.Value>=0)positions[entry.Key]=entry.Value;
   Settings.Positions=positions;Settings.CacheLimitMb=Math.Clamp(Settings.CacheLimitMb,16,16384);
   Settings.VideoVolume=double.IsFinite(Settings.VideoVolume)?Math.Clamp(Settings.VideoVolume,0,100):50;
-  Settings.MediaTransparencyPercent=double.IsFinite(Settings.MediaTransparencyPercent)?Math.Clamp(Settings.MediaTransparencyPercent,0,100):90;
+  Settings.MediaTransparencyPercent=double.IsFinite(Settings.MediaTransparencyPercent)?Math.Clamp(Settings.MediaTransparencyPercent,0,100):98;
   Settings.MediaBackdropDim=double.IsFinite(Settings.MediaBackdropDim)?Math.Clamp(Settings.MediaBackdropDim,.2,.85):.64;
   if(Settings.VideoVolumePercent is {} volume)Settings.VideoVolumePercent=PlaybackControls.Volume(volume);
   Settings.VideoBrightnessPercent=PlaybackControls.Brightness(Settings.VideoBrightnessPercent);

@@ -86,8 +86,16 @@ try
  Check(Math.Abs(BackdropPolicy.TransparencyToDim(90)-.1)<1e-12,"Novo padrão usa somente 10% de escurecimento extra");
  Check(BackdropPolicy.TransparencyToDim(98)<BackdropPolicy.TransparencyToDim(90)&&BackdropPolicy.TransparencyToDim(90)<BackdropPolicy.TransparencyToDim(40),"Mais transparência reduz a camada escura sem inverter opções");
  var transparencyPath=Path.Combine(root,"transparency");var transparencyStore=new LibraryStore(transparencyPath);
- Check(transparencyStore.Settings.MediaTransparencyPercent==90,"Preferências anteriores recebem padrão de 90% sem apagar outros ajustes");
+ Check(transparencyStore.Settings.MediaTransparencyPercent==98,"Preferências sem valor recebem padrão de 98% sem apagar outros ajustes");
  transparencyStore.Settings.MediaTransparencyPercent=98;transparencyStore.Save();Check(new LibraryStore(transparencyPath).Settings.MediaTransparencyPercent==98,"Transparência escolhida persiste ao reabrir");
+ Check(transparencyStore.Settings.MediaClearBackdrop,"Modo nítido habilitado por padrão sem apagar volume e histórico");
+ transparencyStore.Settings.MediaClearBackdrop=false;transparencyStore.Settings.MediaTransparencyPercent=75;transparencyStore.Save();
+ var clearReopen=new LibraryStore(transparencyPath);Check(!clearReopen.Settings.MediaClearBackdrop&&clearReopen.Settings.MediaTransparencyPercent==75,"Preferências de efeito e transparência persistem sem impor padrão salvo");
+ int clearCalls=0;dwmCalls=accentCalls=0;
+ Check(BackdropPolicy.Select(26100,true,()=>{clearCalls++;return true;},()=>{dwmCalls++;return true;},()=>{accentCalls++;return true;})==BackdropPolicy.Engine.Clear&&clearCalls==1&&dwmCalls==0&&accentCalls==0,"Modo nítido não aplica Acrylic sobre a superfície transparente");
+ Check(BackdropPolicy.Select(26100,true,()=>false,()=>true,()=>false)==BackdropPolicy.Engine.DwmAcrylic,"Falha da transparência nítida preserva alternativa Acrylic");
+ Check(BackdropPolicy.Select(26100,false,()=>throw new Exception(),()=>true,()=>false)==BackdropPolicy.Engine.DwmAcrylic,"Escolha Acrylic não tenta modo nítido");
+ Check(BackdropPolicy.Select(17000,true,()=>throw new Exception(),()=>throw new Exception(),()=>throw new Exception())==BackdropPolicy.Engine.None,"Modo nítido respeita versão mínima");
  var boostedStore=new LibraryStore(Path.Combine(root,"volume-boost"));boostedStore.Settings.VideoVolumePercent=175.5;boostedStore.Save();
  Check(new LibraryStore(Path.Combine(root,"volume-boost")).Settings.VideoVolumePercent==175.5,"Amplificação acima de 100% persiste ao reabrir");
  Check(PlaybackControls.LegacyVolume(50)==25,"Migração mantém volume anterior");

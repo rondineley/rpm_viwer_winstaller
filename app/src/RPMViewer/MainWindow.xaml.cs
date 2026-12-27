@@ -195,7 +195,7 @@ public partial class MainWindow : Window
  void UpdateMediaBackdrop(bool refresh=false)
  {
   bool media=displaying&&(current!=null&&(FileKinds.Kind(current) is "Imagens" or "Vídeos")||internetSource!=null&&viewer is VideoViewer);
-  bool glass=DesktopBackdrop.Apply(this,media&&store.Settings.MediaGlass&&!StartupRecovery.SafeMode,refresh);
+  bool glass=DesktopBackdrop.Apply(this,media&&store.Settings.MediaGlass&&!StartupRecovery.SafeMode,refresh,store.Settings.MediaClearBackdrop);
   Background=glass?Brushes.Transparent:Brushes.Black;
   ViewerHost.Background=Brushes.Transparent;
   WindowFrame.Background=glass?new SolidColorBrush(Color.FromArgb((byte)Math.Round(BackdropPolicy.TintOpacity(DesktopBackdrop.UsesSystemAcrylic(this),BackdropPolicy.TransparencyToDim(store.Settings.MediaTransparencyPercent))*255),12,14,16)):Brushes.Transparent;
@@ -374,8 +374,11 @@ public partial class MainWindow : Window
   var menu=new ContextMenu();
   void Item(string text,Action action,bool enabled=true){var item=new MenuItem{Header=text,IsEnabled=enabled};item.Click+=(_,_)=>action();menu.Items.Add(item);}
   Item("Nova janela · Ctrl+N",NewWindow);
-  var glass=new MenuItem{Header="Fundo transparente com desfoque",IsCheckable=true,IsChecked=store.Settings.MediaGlass,IsEnabled=!StartupRecovery.SafeMode&&OperatingSystem.IsWindowsVersionAtLeast(10,0,17763),ToolTip=DesktopBackdrop.Describe(this)};
+  var glass=new MenuItem{Header="Fundo transparente",IsCheckable=true,IsChecked=store.Settings.MediaGlass,IsEnabled=!StartupRecovery.SafeMode&&OperatingSystem.IsWindowsVersionAtLeast(10,0,17763),ToolTip=DesktopBackdrop.Describe(this)};
   glass.Click+=(_,_)=>{store.Settings.MediaGlass=glass.IsChecked;store.Save();UpdateMediaBackdrop(true);};menu.Items.Add(glass);
+  var effect=new MenuItem{Header="Efeito do fundo"};
+  foreach(var option in new[]{("Nítido · mais transparente",true),("Acrílico · desfoque do Windows",false)})
+  {var value=option.Item2;var item=new MenuItem{Header=option.Item1,IsCheckable=true,IsChecked=store.Settings.MediaClearBackdrop==value};item.Click+=(_,_)=>{store.Settings.MediaClearBackdrop=value;store.Save();UpdateMediaBackdrop(true);};effect.Items.Add(item);}menu.Items.Add(effect);
   var dim=new MenuItem{Header="Transparência do fundo"};
   foreach(var option in new[]{("Máxima · 98%",98d),("Muito transparente · 90%",90d),("Equilibrado · 75%",75d),("Mais escuro · 40%",40d)})
   {var value=option.Item2;var item=new MenuItem{Header=option.Item1,IsCheckable=true,IsChecked=Math.Abs(store.Settings.MediaTransparencyPercent-value)<.01};item.Click+=(_,_)=>{store.Settings.MediaTransparencyPercent=value;store.Save();UpdateMediaBackdrop();};dim.Items.Add(item);}menu.Items.Add(dim);

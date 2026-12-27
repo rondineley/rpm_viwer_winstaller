@@ -46,6 +46,12 @@ public static class DesktopBackdrop
   int material=3; // DWMSBT_TRANSIENTWINDOW: Desktop Acrylic, not opaque Mica.
   return DwmSetWindowAttribute(handle,38,ref material,sizeof(int))==0&&DwmGetWindowAttribute(handle,38,out var selected,sizeof(int))==0&&selected==material;
  }
+ static bool SetClear(nint handle)
+ {
+  int none=1;DwmSetWindowAttribute(handle,38,ref none,sizeof(int));
+  // Transparent gradient avoids the fixed Acrylic blur; compatibility API, not a radius control.
+  return SetAccent(handle,true,true);
+ }
  static bool SetLegacy(nint handle)
  {
   int none=1;DwmSetWindowAttribute(handle,38,ref none,sizeof(int));
@@ -58,13 +64,13 @@ public static class DesktopBackdrop
   int corner=window.WindowState==WindowState.Normal?2:1;DwmSetWindowAttribute(handle,33,ref corner,sizeof(int));
  }
  public static string Status {get;private set;}="Fundo sólido.";
- static bool SetAccent(nint handle,bool enabled)
+ static bool SetAccent(nint handle,bool enabled,bool clear=false)
  {
   nint memory=Marshal.AllocHGlobal(Marshal.SizeOf<Accent>());
   try
   {
    // Windows 11 22H2 removed classic state 3. State 4 uses a low-alpha ABGR tint.
-   var accent=new Accent{State=enabled?(OperatingSystem.IsWindowsVersionAtLeast(10,0,22621)?4:3):0,Flags=enabled?4:0,Color=enabled?0x10080808u:0};
+   var accent=new Accent{State=enabled?(clear?2:OperatingSystem.IsWindowsVersionAtLeast(10,0,22621)?4:3):0,Flags=enabled&&!clear?4:0,Color=enabled?(clear?0x01080808u:0x10080808u):0};
    Marshal.StructureToPtr(accent,memory,false);
    var data=new CompositionData{Attribute=19,Data=memory,Size=(nuint)Marshal.SizeOf<Accent>()};
    return SetWindowCompositionAttribute(handle,ref data);
@@ -85,7 +91,7 @@ public static class DesktopBackdrop
   }
   catch(Exception ex)when(ex is not OutOfMemoryException){AppLog.Write("Não foi possível restaurar fundo sólido.",ex);}
  }
- public static bool Apply(Window window,bool enabled,bool refresh=false)
+ public static bool Apply(Window window,bool enabled,bool refresh=false,bool clear=false)
  {
   var handle=new WindowInteropHelper(window).Handle;if(handle==0){return Report(handle,"Aguardando a janela.",false);}
   if(!enabled){Reset(window,handle);return Report(handle,"Fundo sólido: opção desativada ou conteúdo sem efeito de vidro.",false);}
@@ -104,11 +110,13 @@ public static class DesktopBackdrop
    var chrome=WindowChrome.GetWindowChrome(window);if(chrome!=null)chrome.GlassFrameThickness=new Thickness(-1);
    var source=HwndSource.FromHwnd(handle);if(source?.CompositionTarget!=null)source.CompositionTarget.BackgroundColor=Colors.Transparent;
    var margins=new Margins(-1);if(DwmExtendFrameIntoClientArea(handle,ref margins)!=0){Reset(window,handle);return Report(handle,"Fundo sólido: não foi possível preparar a superfície transparente.",false);}
-   var engine=BackdropPolicy.Select(Environment.OSVersion.Version.Build,()=>SetDwmAcrylic(handle),()=>SetLegacy(handle));
+   var engine=BackdropPolicy.Select(Environment.OSVersion.Version.Build,clear,()=>SetClear(handle),()=>SetDwmAcrylic(handle),()=>SetLegacy(handle));
    if(engine==BackdropPolicy.Engine.None)
    {Reset(window,handle);return Report(handle,"Fundo sólido: o Windows recusou os mecanismos de desfoque.",false);}
    if(engine==BackdropPolicy.Engine.DwmAcrylic)systemAcrylic.Add(handle);else systemAcrylic.Remove(handle);
-   string mode=engine==BackdropPolicy.Engine.DwmAcrylic
+   string mode=engine==BackdropPolicy.Engine.Clear
+    ?"Transparência nítida solicitada: sem o desfoque forte do Acrylic (método de compatibilidade)."
+    :engine==BackdropPolicy.Engine.DwmAcrylic
     ?"Windows 11: Desktop Acrylic solicitado via DWM (atributo de material conferido)."
     :"Desfoque solicitado pelo método de compatibilidade Accent.";
    active[handle]=mode;
