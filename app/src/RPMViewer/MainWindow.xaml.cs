@@ -17,10 +17,13 @@ public partial class MainWindow : Window
  FrameworkElement? viewer;
  string? current;string? internetSource;int internetMode;
  string[] neighbors=Array.Empty<string>();
- int index=-1;
+ int index=-1,missingPosition;
  bool fullscreen,closing,navigating,displaying,backdropRefreshQueued;
  WindowState homeState;
  WindowState savedState;
+ FilmstripOverlay? filmstrip;FileSystemWatcher? folderWatcher;
+ readonly SemaphoreSlim navigationGate=new(1);
+ readonly DispatcherTimer folderDebounce=new(){Interval=TimeSpan.FromMilliseconds(400)},folderPoll=new(){Interval=TimeSpan.FromSeconds(2)};
  MediaFloatingPanel? mediaInformation,imageControls,imagePrevious,imageNext;
  Button? imagePreviousButton,imageNextButton;
  readonly TextBlock mediaName=new(){FontSize=12,Foreground=UiColors.GreenBrush,TextTrimming=TextTrimming.CharacterEllipsis};
@@ -45,14 +48,16 @@ public partial class MainWindow : Window
   ContentRendered+=(_,_)=>{StartupRecovery.Complete();AppLog.Write("Janela exibida.");if(current==null||(FileKinds.Kind(current) is "Vídeos" or "Áudios"))_=Dispatcher.BeginInvoke(System.Windows.Threading.DispatcherPriority.ApplicationIdle,new Action(VideoEngine.Warmup));if(StartupRecovery.SafeMode)Status.Text="Modo de recuperação: efeitos gráficos desativados nesta sessão.";};
   SizeChanged+=(_,_)=>{ApplyResponsiveLayout();PositionMediaChrome();};
   LocationChanged+=(_,_)=>{PositionMediaChrome();PositionMediaInformation();};
-  LayoutUpdated+=(_,_)=>{PositionMediaChrome();PositionMediaInformation();PositionImageControls();};
+  LayoutUpdated+=(_,_)=>{PositionMediaChrome();PositionMediaInformation();PositionImageControls();PositionFilmstrip();};
   IsVisibleChanged+=(_,_)=>PositionMediaChrome();
   StateChanged+=(_,_)=>{PositionMediaInformation();UpdateCaptionGlyphs();QueueBackdropRefresh();PositionMediaChrome();};
   Activated+=(_,_)=>QueueBackdropRefresh();
   Loaded+=(_,_)=>QueueBackdropRefresh();
   UpdateCaptionGlyphs();
+  folderDebounce.Tick+=async(_,_)=>{folderDebounce.Stop();await RefreshCurrentFolder(true);};
+  folderPoll.Tick+=async(_,_)=>{if(IsVisible&&WindowState!=WindowState.Minimized&&navigationGate.CurrentCount>0)await RefreshCurrentFolder(false);};folderPoll.Start();
   slides.Tick+=async(_,_)=>await MoveAsync(1);
-  Closed+=(_,_)=>{closing=true;mediaInformation?.Dispose();imageControls?.Dispose();imagePrevious?.Dispose();imageNext?.Dispose();request++;slides.Stop();pending?.Cancel();DisposeViewer();DesktopBackdrop.Apply(this,false);store.Save();};
+  Closed+=(_,_)=>{closing=true;folderPoll.Stop();folderDebounce.Stop();folderWatcher?.Dispose();filmstrip?.Dispose();mediaInformation?.Dispose();imageControls?.Dispose();imagePrevious?.Dispose();imageNext?.Dispose();request++;slides.Stop();pending?.Cancel();DisposeViewer();DimmedBackdrop.Apply(this,false);DesktopBackdrop.Apply(this,false);store.Save();};
  }
  async void OpenDialog(object sender,RoutedEventArgs e)
  {
@@ -156,24 +161,68 @@ public partial class MainWindow : Window
   catch(OperationCanceledException){if(operation==request&&!closing)ShowError("Abertura cancelada.",path);}
   catch(Exception ex){AppLog.Write("Falha ao abrir arquivo.",ex);if(operation==request&&!closing)ShowError(ex.Message,path);}
  }
- async Task RefreshNeighborsAsync(string path,bool mediaOnly,long operation,CancellationToken token)
+ bool HasFilmstrip=>store.Settings.ShowFilmstrip&&displaying&&current!=null&&FileNavigation.IsVisualMedia(current);
+ internal double MediaOverlayHeight(double width,double height,bool video)=>MediaStageLayout.OverlayHeight(width,height,HasFilmstrip,video);
+ async Task RefreshCurrentFolder(bool force)
+ {if(current!=null&&FileNavigation.IsVisualMedia(current)&&!closing)await RefreshNeighborsAsync(current,true,request,pending?.Token??CancellationToken.None,force);}
+ void WatchFolder(string directory)
  {
-  var directory=Path.GetDirectoryName(path)!;
-  bool cached=string.Equals(navigationDirectory,directory,StringComparison.OrdinalIgnoreCase)&&navigationImages==mediaOnly&&DateTime.UtcNow-neighborsUpdated<TimeSpan.FromSeconds(3)&&neighbors.Contains(path,StringComparer.OrdinalIgnoreCase);
-  if(cached){index=Array.FindIndex(neighbors,p=>p.Equals(path,StringComparison.OrdinalIgnoreCase));FileCount.Text=$"{index+1}/{neighbors.Length}";UpdateMediaInformation();return;}
-  neighbors=new[]{path};index=0;FileCount.Text="1/…";UpdateMediaInformation();
+  if(folderWatcher?.Path.Equals(directory,StringComparison.OrdinalIgnoreCase)==true)return;
+  folderWatcher?.Dispose();folderWatcher=null;
   try
   {
-   var files=await Task.Run(()=>mediaOnly?FileNavigation.ReadMediaFolder(directory,token):FileNavigation.ReadFolder(directory,false,token),token);
+   folderWatcher=new FileSystemWatcher(directory){NotifyFilter=NotifyFilters.FileName|NotifyFilters.LastWrite|NotifyFilters.Size,IncludeSubdirectories=false};
+   void Changed(){if(closing||Dispatcher.HasShutdownStarted)return;try{Dispatcher.BeginInvoke(new Action(()=>{if(!closing){folderDebounce.Stop();folderDebounce.Start();}}));}catch(InvalidOperationException){}}
+   folderWatcher.Created+=(_,e)=>{if(FileNavigation.IsVisualMedia(e.FullPath))Changed();};folderWatcher.Deleted+=(_,e)=>{if(FileNavigation.IsVisualMedia(e.FullPath))Changed();};folderWatcher.Renamed+=(_,e)=>{if(FileNavigation.IsVisualMedia(e.FullPath)||FileNavigation.IsVisualMedia(e.OldFullPath))Changed();};folderWatcher.Changed+=(_,e)=>{if(FileNavigation.IsVisualMedia(e.FullPath))Changed();};folderWatcher.Error+=(_,_)=>Changed();folderWatcher.EnableRaisingEvents=true;
+  }
+  catch(Exception ex)when(ex is IOException or UnauthorizedAccessException or ArgumentException){AppLog.Write("Monitoramento da pasta indisponível; atualização periódica mantida.",ex);}
+ }
+ async Task RefreshNeighborsAsync(string path,bool mediaOnly,long operation,CancellationToken token,bool force=false)
+ {
+  bool locked=false;
+  try
+  {
+   await navigationGate.WaitAsync(token);locked=true;if(operation!=request||closing)return;
+   string directory=Path.GetDirectoryName(path)!;bool visual=FileNavigation.IsVisualMedia(path);
+   string[] files;string sourceOrder="Nome natural";
+   if(visual)
+   {
+    var explorer=store.Settings.FollowExplorerOrder?await ExplorerFolderOrder.TryReadAsync(directory,token):null;
+    if(explorer!=null)
+    {
+     files=await Task.Run(()=>explorer.Files.Where(File.Exists).ToArray(),token);sourceOrder="Ordem da janela do Explorador";
+     var preference=new FolderOrderPreference(explorer.Sort,explorer.Descending);
+     if(!store.Settings.FolderOrders.TryGetValue(directory,out var old)||old!=preference){store.Settings.FolderOrders[directory]=preference;while(store.Settings.FolderOrders.Count>128)store.Settings.FolderOrders.Remove(store.Settings.FolderOrders.Keys.First());store.Save();}
+    }
+    else
+    {
+     var sort=store.Settings.FolderOrders.GetValueOrDefault(directory)??new FolderOrderPreference();
+     files=await Task.Run(()=>FileNavigation.SortVisualFiles(Directory.EnumerateFiles(directory),sort.Sort,sort.Descending,token),token);
+     sourceOrder=$"Ordenação local: {FileNavigation.SortLabel(sort.Sort)}{(sort.Descending?" · decrescente":"")}. Janela do Explorador indisponível ou acompanhamento desativado.";
+    }
+   }
+   else files=await Task.Run(()=>FileKinds.Kind(path)=="Áudios"?FileNavigation.ReadAudioFolder(directory,token):FileNavigation.ReadFolder(directory,false,token),token);
    if(operation!=request||closing||token.IsCancellationRequested)return;
-   neighbors=files.Contains(path,StringComparer.OrdinalIgnoreCase)?files:files.Append(path).ToArray();
-   navigationDirectory=directory;navigationImages=mediaOnly;neighborsUpdated=DateTime.UtcNow;
-   index=Array.FindIndex(neighbors,p=>p.Equals(path,StringComparison.OrdinalIgnoreCase));FileCount.Text=$"{index+1}/{neighbors.Length}";UpdateMediaInformation();
+   var previousIndex=index;neighbors=files;navigationDirectory=directory;navigationImages=mediaOnly;neighborsUpdated=DateTime.UtcNow;
+   index=Array.FindIndex(neighbors,p=>p.Equals(current,StringComparison.OrdinalIgnoreCase));if(index>=0)missingPosition=index;else if(previousIndex>=0)missingPosition=previousIndex;FileCount.Text=$"{(index>=0?(index+1).ToString():"—")}/{neighbors.Length}";FileCount.ToolTip=sourceOrder;
+   WatchFolder(directory);UpdateMediaInformation();UpdateFilmstrip(force);
   }
   catch(OperationCanceledException){}
-  catch(Exception ex)when(ex is IOException or UnauthorizedAccessException)
-  {if(operation==request&&!closing){FileCount.Text="1/1";UpdateMediaInformation();FileCount.ToolTip="Não foi possível listar a pasta. O arquivo continua aberto.";}}
+  catch(Exception ex)when(ex is IOException or UnauthorizedAccessException or ArgumentException or InvalidOperationException)
+  {if(operation==request&&!closing){FileCount.ToolTip="Não foi possível atualizar a pasta. O arquivo aberto foi preservado.";AppLog.Write("Atualizando sequência da pasta.",ex);}}
+  finally{if(locked)navigationGate.Release();}
  }
+ void UpdateFilmstrip(bool force=false)
+ {
+  if(!HasFilmstrip){filmstrip?.Hide();return;}
+  if(filmstrip==null)
+  {
+   filmstrip=new FilmstripOverlay(this);filmstrip.Open+=async path=>{if(navigating||closing||path.Equals(current,StringComparison.OrdinalIgnoreCase))return;navigating=true;try{await OpenAsync(path);}finally{navigating=false;}};
+   filmstrip.Move+=async direction=>await MoveAsync(direction);
+  }
+  filmstrip.SetFiles(neighbors,current,force);PositionFilmstrip();
+ }
+ void PositionFilmstrip(){if(HasFilmstrip&&!closing)filmstrip?.Place(ViewerHost);else filmstrip?.Hide();}
  void SetDisplayMode(bool display)
  {
   if(display&&!displaying){homeState=WindowState;if(!fullscreen)WindowState=WindowState.Maximized;}
@@ -194,15 +243,19 @@ public partial class MainWindow : Window
   if(backdropRefreshQueued||closing)return;backdropRefreshQueued=true;
   Dispatcher.BeginInvoke(DispatcherPriority.ContextIdle,new Action(()=>{backdropRefreshQueued=false;if(!closing)UpdateMediaBackdrop(true);}));
  }
+ string BackdropDescription=>DimmedBackdrop.IsActive(this)?"Fundo escurecido e translúcido, sem desfoque nativo. A mídia e os controles ficam em janelas separadas opacas.":DesktopBackdrop.Describe(this);
  void UpdateMediaBackdrop(bool refresh=false)
  {
   bool media=displaying&&BackdropPolicy.UsesMediaBackdrop(current==null?null:FileKinds.Kind(current),viewer is ImageViewer,viewer is BrowserViewer,viewer is VideoViewer,internetSource!=null);
-  bool glass=DesktopBackdrop.Apply(this,media&&store.Settings.MediaGlass&&!StartupRecovery.SafeMode,refresh,store.Settings.MediaClearBackdrop);
+  bool dim=media&&store.Settings.MediaGlass&&store.Settings.MediaDimBackdrop&&!StartupRecovery.SafeMode&&!SystemParameters.HighContrast;
+  if(dim)DesktopBackdrop.Apply(this,false);
+  bool dimApplied=DimmedBackdrop.Apply(this,dim,store.Settings.MediaDimPercent);
+  bool glass=!dimApplied&&DesktopBackdrop.Apply(this,media&&store.Settings.MediaGlass&&!StartupRecovery.SafeMode,refresh,store.Settings.MediaClearBackdrop);
   Background=glass?Brushes.Transparent:Brushes.Black;
   ViewerHost.Background=Brushes.Transparent;
   var tint=BackdropPolicy.TintOpacity(DesktopBackdrop.UsesSystemAcrylic(this),BackdropPolicy.TransparencyToDim(store.Settings.MediaTransparencyPercent));
   DesktopBackdrop.SetTint(this,tint);
-  WindowFrame.Background=glass?new SolidColorBrush(Color.FromArgb((byte)Math.Round(tint*255),12,14,16)):Brushes.Transparent;
+  WindowFrame.Background=dimApplied?Brushes.Black:glass?new SolidColorBrush(Color.FromArgb((byte)Math.Round(tint*255),12,14,16)):Brushes.Transparent;
   WindowFrame.CornerRadius=new CornerRadius(WindowState==WindowState.Normal?10:0);
   WindowFrame.BorderThickness=new Thickness(!media&&WindowState==WindowState.Normal?1:0);
   DesktopBackdrop.ApplyCorners(this);
@@ -244,7 +297,7 @@ public partial class MainWindow : Window
   UpdateMediaChrome(media);
   BottomHeight.Height=new GridLength(footerVisible&&!image?44:0);
   UpdateImageControls(image);
-  UpdateMediaInformation();
+  UpdateMediaInformation();UpdateFilmstrip();
  }
  void UpdateImageControls(bool image)
  {
@@ -282,7 +335,7 @@ public partial class MainWindow : Window
  {
   if(imageControls==null)return;
   if(closing||!HasMediaInformation||current==null||FileKinds.Kind(current)!="Imagens") {imageControls.Hide();imagePrevious?.Hide();imageNext?.Hide();return;}
-  var box=MediaOverlayLayout.Calculate(ViewerHost.ActualWidth,ViewerHost.ActualHeight,400,44).Controls;
+  var box=MediaOverlayLayout.Calculate(ViewerHost.ActualWidth,MediaOverlayHeight(ViewerHost.ActualWidth,ViewerHost.ActualHeight,false),400,44).Controls;
   imageControls.Place(ViewerHost,box.X,box.Y,box.Width,box.Height);
   double middle=Math.Max(0,(ViewerHost.ActualHeight-40)/2);
   imagePrevious?.Place(ViewerHost,0,middle,42,40);
@@ -365,7 +418,7 @@ public partial class MainWindow : Window
   if(mediaInformation==null)return;
   if(closing||!HasMediaInformation||!IsVisible||ViewerHost.ActualWidth<=0||ViewerHost.ActualHeight<=0||WindowState==WindowState.Minimized){mediaInformation.Hide();return;}
   bool video=viewer is VideoViewer;
-  var bounds=MediaOverlayLayout.Calculate(ViewerHost.ActualWidth,ViewerHost.ActualHeight,video?600:400,video?48:44).Information;
+  var bounds=MediaOverlayLayout.Calculate(ViewerHost.ActualWidth,MediaOverlayHeight(ViewerHost.ActualWidth,ViewerHost.ActualHeight,video),video?600:400,video?48:44).Information;
   mediaInformation.Place(ViewerHost,bounds.X,bounds.Y,bounds.Width,bounds.Height);
  }
  void ShowError(string message,string path)
@@ -388,7 +441,10 @@ public partial class MainWindow : Window
   try
   {
    // Images and videos share the folder's media sequence.
-   var next=FileNavigation.Neighbor(current,neighbors,direction);
+   var before=neighbors;var opened=current;
+   await RefreshNeighborsAsync(opened,FileKinds.Kind(opened) is "Imagens" or "Vídeos" or "Áudios",request,pending?.Token??CancellationToken.None);
+   if(current!=opened||closing)return;
+   var next=FileNavigation.NextFresh(opened,before,neighbors,direction,missingPosition);
    if(next==null)return;
    await OpenAsync(next);
   }finally{navigating=false;}
@@ -421,16 +477,25 @@ public partial class MainWindow : Window
   var menu=new ContextMenu();
   void Item(string text,Action action,bool enabled=true){var item=new MenuItem{Header=text,IsEnabled=enabled};item.Click+=(_,_)=>action();menu.Items.Add(item);}
   Item("Nova janela · Ctrl+N",NewWindow);
-  var glass=new MenuItem{Header="Fundo transparente",IsCheckable=true,IsChecked=store.Settings.MediaGlass,IsEnabled=!StartupRecovery.SafeMode&&OperatingSystem.IsWindowsVersionAtLeast(10,0,17763),ToolTip=DesktopBackdrop.Describe(this)};
+  var previews=new MenuItem{Header="Miniaturas na parte inferior",IsCheckable=true,IsChecked=store.Settings.ShowFilmstrip};previews.Click+=(_,_)=>{store.Settings.ShowFilmstrip=previews.IsChecked;store.Save();UpdateFilmstrip();};menu.Items.Add(previews);
+  var follow=new MenuItem{Header="Seguir ordem da janela do Explorador",IsCheckable=true,IsChecked=store.Settings.FollowExplorerOrder};follow.Click+=async(_,_)=>{store.Settings.FollowExplorerOrder=follow.IsChecked;store.Save();await RefreshCurrentFolder(false);};menu.Items.Add(follow);
+  var ordering=new MenuItem{Header="Ordenação quando o Explorador não estiver disponível"};
+  foreach(var option in new[]{("Nome","Name"),("Data de modificação","Modified"),("Data de criação","Created"),("Tamanho","Size"),("Tipo","Type")})
+  {var sort=option.Item2;var item=new MenuItem{Header=option.Item1};item.Click+=async(_,_)=>{if(current==null)return;var dir=Path.GetDirectoryName(current)!;var old=store.Settings.FolderOrders.GetValueOrDefault(dir)??new FolderOrderPreference();store.Settings.FolderOrders[dir]=old with{Sort=sort};store.Save();await RefreshCurrentFolder(false);};ordering.Items.Add(item);}
+  var reverse=new MenuItem{Header="Inverter ordem local"};reverse.Click+=async(_,_)=>{if(current==null)return;var dir=Path.GetDirectoryName(current)!;var old=store.Settings.FolderOrders.GetValueOrDefault(dir)??new FolderOrderPreference();store.Settings.FolderOrders[dir]=old with{Descending=!old.Descending};store.Save();await RefreshCurrentFolder(false);};ordering.Items.Add(reverse);menu.Items.Add(ordering);
+  var glass=new MenuItem{Header="Fundo transparente",IsCheckable=true,IsChecked=store.Settings.MediaGlass,IsEnabled=!StartupRecovery.SafeMode&&OperatingSystem.IsWindowsVersionAtLeast(10,0,17763),ToolTip=BackdropDescription};
   glass.Click+=(_,_)=>{store.Settings.MediaGlass=glass.IsChecked;store.Save();UpdateMediaBackdrop(true);};menu.Items.Add(glass);
   var effect=new MenuItem{Header="Efeito do fundo"};
-  foreach(var option in new[]{("Vidro suave · Windows 11",true),("Acrílico · desfoque do Windows",false)})
-  {var value=option.Item2;var item=new MenuItem{Header=option.Item1,IsCheckable=true,IsChecked=store.Settings.MediaClearBackdrop==value};item.Click+=(_,_)=>{store.Settings.MediaClearBackdrop=value;store.Save();UpdateMediaBackdrop(true);};effect.Items.Add(item);}menu.Items.Add(effect);
-  var dim=new MenuItem{Header="Transparência do fundo"};
+  foreach(var option in new[]{("Escurecido · estilo da referência",0),("Vidro suave · Windows 11",1),("Acrílico · desfoque do Windows",2)})
+  {var value=option.Item2;var item=new MenuItem{Header=option.Item1,IsCheckable=true,IsChecked=value==0?store.Settings.MediaDimBackdrop:!store.Settings.MediaDimBackdrop&&store.Settings.MediaClearBackdrop==(value==1)};item.Click+=(_,_)=>{store.Settings.MediaDimBackdrop=value==0;store.Settings.MediaClearBackdrop=value==1;store.Save();UpdateMediaBackdrop(true);};effect.Items.Add(item);}menu.Items.Add(effect);
+  var shade=new MenuItem{Header="Escurecimento do novo fundo"};
+  foreach(var option in new[]{("Leve · 45%",45d),("Equilibrado · 65%",65d),("Referência · 72%",72d),("Mais escuro · 85%",85d)})
+  {var level=option.Item2;var item=new MenuItem{Header=option.Item1,IsCheckable=true,IsChecked=Math.Abs(store.Settings.MediaDimPercent-level)<.01};item.Click+=(_,_)=>{store.Settings.MediaDimPercent=level;store.Save();UpdateMediaBackdrop();};shade.Items.Add(item);}menu.Items.Add(shade);
+  var dim=new MenuItem{Header="Transparência extra do modo vidro"};
   foreach(var option in new[]{("Máxima · 98%",98d),("Muito transparente · 90%",90d),("Equilibrado · 75%",75d),("Mais escuro · 40%",40d)})
   {var value=option.Item2;var item=new MenuItem{Header=option.Item1,IsCheckable=true,IsChecked=Math.Abs(store.Settings.MediaTransparencyPercent-value)<.01};item.Click+=(_,_)=>{store.Settings.MediaTransparencyPercent=value;store.Save();UpdateMediaBackdrop();};dim.Items.Add(item);}menu.Items.Add(dim);
   Item("Reaplicar efeito do fundo",()=>UpdateMediaBackdrop(true));
-  Item("Informações sobre o fundo…",()=>MessageBox.Show(this,DesktopBackdrop.Describe(this)+"\n\nWindows: "+Environment.OSVersion.Version+"\nO retorno da API não confirma o resultado visual. Economia de energia, RDP e políticas do sistema podem alterar o efeito.","Fundo de vidro"));
+  Item("Informações sobre o fundo…",()=>MessageBox.Show(this,BackdropDescription+"\n\nWindows: "+Environment.OSVersion.Version+"\nO retorno da API não confirma o resultado visual. Economia de energia, RDP e políticas do sistema podem alterar o efeito.","Fundo de vidro"));
   Item("Miniaturas no Explorador…",()=>MessageBox.Show(this,"No Explorador do Windows, use a exibição de ícones médios, grandes ou extragrandes.\n\nEm Opções de Pasta > Modo de Exibição, deixe desmarcada a opção ‘Sempre mostrar ícones, nunca miniaturas’. Para ver o símbolo pequeno do RPM sobre a prévia, defina o RPM Viewer como aplicativo padrão para o formato e habilite ‘Exibir ícone de arquivo nas miniaturas’.\n\nApós instalar, pressione F5 ou reabra a pasta. Documentos sem prévia incorporada usam uma miniatura textual quando disponível. Arquivos protegidos, inválidos ou que excedam os limites ficam com o ícone normal. Provedores de miniaturas já registrados são preservados.","Miniaturas do Windows"));
   Item("Abrir arquivo…",()=>OpenDialog(this,new()));
   Item("Abrir música…",()=>OpenAudio(this,new()));

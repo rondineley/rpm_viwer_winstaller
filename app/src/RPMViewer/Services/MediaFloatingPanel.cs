@@ -10,13 +10,13 @@ namespace RPMViewer.Services;
 internal sealed class MediaFloatingPanel : IDisposable
 {
  readonly Window window;
- readonly bool passive,clear,behindOverlays;
+ readonly bool passive,clear,behindOverlays,opaque;
  bool closed,glass,positioning;
  bool? appliedGlass;
  (int Width,int Height,int Radius)? roundedRegion;
- public MediaFloatingPanel(Window owner,FrameworkElement content,bool passive=false,KeyEventHandler? keys=null,bool clear=false,bool behindOverlays=false)
+ public MediaFloatingPanel(Window owner,FrameworkElement content,bool passive=false,KeyEventHandler? keys=null,bool clear=false,bool behindOverlays=false,bool opaque=false)
  {
-  this.passive=passive;this.clear=clear;this.behindOverlays=behindOverlays;
+  this.passive=passive;this.clear=clear;this.behindOverlays=behindOverlays;this.opaque=opaque;
   window=new Window{Owner=owner,Content=content,WindowStyle=WindowStyle.None,ResizeMode=ResizeMode.NoResize,
    AllowsTransparency=passive||clear,Background=Brushes.Transparent,ShowInTaskbar=false,ShowActivated=false,
    Width=1,Height=1,Title=passive?"RPM Viewer · Informações":"RPM Viewer · Reprodução"};
@@ -26,14 +26,16 @@ internal sealed class MediaFloatingPanel : IDisposable
    MediaCaptionInput.Attach(window);
    var hwnd=new WindowInteropHelper(window).Handle;
    SetWindowLongPtr(hwnd,-20,GetWindowLongPtr(hwnd,-20)|(nint)(0x08000000|(passive?0x20:0)));
-   if(!passive&&!clear)DesktopBackdrop.Watch(window,()=>{appliedGlass=null;ApplyGlass();});
+   if(!passive&&!clear&&!opaque)DesktopBackdrop.Watch(window,()=>{appliedGlass=null;ApplyGlass();});
    ApplyGlass();
   };
-  window.Closed+=(_,_)=>{closed=true;if(!passive&&!clear)DesktopBackdrop.Apply(window,false);};
+  window.Closed+=(_,_)=>{closed=true;if(!passive&&!clear&&!opaque)DesktopBackdrop.Apply(window,false);};
  }
+ public nint Handle=>new WindowInteropHelper(window).Handle;
  public void SetGlass(bool enabled){glass=enabled;ApplyGlass();}
  void ApplyGlass()
  {
+  if(opaque){window.Background=Brushes.Black;return;}
   if(clear){window.Background=Brushes.Transparent;return;}
   if(closed||passive||new WindowInteropHelper(window).Handle==0||appliedGlass==glass)return;
   appliedGlass=glass;
@@ -54,6 +56,7 @@ internal sealed class MediaFloatingPanel : IDisposable
   if(Math.Abs(window.Width-width)>.1)window.Width=Math.Max(1,width);
   if(Math.Abs(window.Height-height)>.1)window.Height=Math.Max(1,height);
   if(!window.IsVisible)window.Show();
+  if(opaque)window.UpdateLayout();
   if(behindOverlays)
   {
    var hwnd=new WindowInteropHelper(window).Handle;var owner=new WindowInteropHelper(window.Owner).Handle;
@@ -67,7 +70,7 @@ internal sealed class MediaFloatingPanel : IDisposable
  }
  void RoundPanel()
  {
-  if(passive||clear||closed)return;
+  if(passive||clear||opaque||closed)return;
   var dpi=VisualTreeHelper.GetDpi(window);
   var size=((int)Math.Round(window.ActualWidth*dpi.DpiScaleX),(int)Math.Round(window.ActualHeight*dpi.DpiScaleY),(int)Math.Round(32*dpi.DpiScaleX));
   if(size==roundedRegion||size.Item1<=0||size.Item2<=0)return;

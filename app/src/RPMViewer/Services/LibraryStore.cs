@@ -3,6 +3,7 @@ using System.Text.Json;
 using System.Text.Json.Nodes;
 using System.Security.Cryptography;
 namespace RPMViewer.Services;
+public sealed record FolderOrderPreference(string Sort="Name",bool Descending=false);
 public sealed class Preferences
 {
  public List<string> Recent {get;set;} = new();
@@ -12,6 +13,11 @@ public sealed class Preferences
  public double VideoVolume {get;set;} = 50;
  public double? VideoVolumePercent {get;set;}
  public double VideoBrightnessPercent {get;set;} = 100;
+ public bool ShowFilmstrip {get;set;} = true;
+ public bool FollowExplorerOrder {get;set;} = true;
+ public Dictionary<string,FolderOrderPreference> FolderOrders {get;set;} = new(StringComparer.OrdinalIgnoreCase);
+ public bool MediaDimBackdrop {get;set;} = true;
+ public double MediaDimPercent {get;set;} = 72;
  public bool MediaGlass {get;set;} = true;
  public bool MediaClearBackdrop {get;set;} = true;
  public double MediaTransparencyPercent {get;set;} = 98;
@@ -75,6 +81,8 @@ public sealed class LibraryStore
   foreach(var entry in (Settings.Positions??new()).TakeLast(1000))if(!string.IsNullOrWhiteSpace(entry.Key)&&entry.Value>=0)positions[entry.Key]=entry.Value;
   Settings.Positions=positions;Settings.CacheLimitMb=Math.Clamp(Settings.CacheLimitMb,16,16384);
   Settings.VideoVolume=double.IsFinite(Settings.VideoVolume)?Math.Clamp(Settings.VideoVolume,0,100):50;
+  Settings.FolderOrders??=new(StringComparer.OrdinalIgnoreCase);
+  Settings.MediaDimPercent=double.IsFinite(Settings.MediaDimPercent)?Math.Clamp(Settings.MediaDimPercent,20,95):72;
   Settings.MediaTransparencyPercent=double.IsFinite(Settings.MediaTransparencyPercent)?Math.Clamp(Settings.MediaTransparencyPercent,0,100):98;
   Settings.MediaBackdropDim=double.IsFinite(Settings.MediaBackdropDim)?Math.Clamp(Settings.MediaBackdropDim,.2,.85):.64;
   if(Settings.VideoVolumePercent is {} volume)Settings.VideoVolumePercent=PlaybackControls.Volume(volume);

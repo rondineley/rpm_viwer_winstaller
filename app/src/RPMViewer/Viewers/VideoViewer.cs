@@ -32,6 +32,7 @@ public sealed partial class VideoViewer : UserControl, IDisposable
  bool zoomAnimating=>zoom.Active;
  readonly System.Diagnostics.Stopwatch zoomClock=new();
  Window? hostWindow,controlsOwner;
+ MediaFloatingPanel? videoPanel;
  MediaFloatingPanel? controlsPanel,previousPanel,nextPanel,statusPanel;
  string lastMediaDetails="";
  public event Action<string>? MediaDetailsChanged;
@@ -87,7 +88,7 @@ public sealed partial class VideoViewer : UserControl, IDisposable
     if(disposed)return;
     player=await Task.Run(()=>new LibVLCSharp.Shared.MediaPlayer(engine),token);
     if(disposed){player.Dispose();player=null;return;}
-    if(!audioOnly){Surface.UpdateLayout();plane=new NativeVideoPlane(Surface.Handle);player.Hwnd=plane.Handle;player.Scale=0;player.CropGeometry="";}
+    if(!audioOnly){StartVideoPanel();Surface.UpdateLayout();plane=new NativeVideoPlane(Surface.Handle);player.Hwnd=plane.Handle;player.Scale=0;player.CropGeometry="";}
     ApplyVolume();player.Mute=false;
     player.EnableKeyInput=false;player.EnableMouseInput=false;
     player.Vout+=VideoOutputChanged;player.Playing+=PlaybackStarted;player.Buffering+=Buffering;player.EncounteredError+=PlaybackError;player.EndReached+=PlaybackEnded;
@@ -254,8 +255,9 @@ public sealed partial class VideoViewer : UserControl, IDisposable
   if(!manualZoom){offsetX=0;offsetY=ImageGeometry.TopOffset(videoHeight,videoScale,VideoViewport.ActualHeight);}
   var view=MediaZoomGeometry.Visible(videoWidth,videoHeight,VideoViewport.ActualWidth,VideoViewport.ActualHeight,videoScale,offsetX,offsetY);
   Surface.Visibility=view.Visible?Visibility.Visible:Visibility.Hidden;
-  if(!view.Visible)return;
-  Surface.Margin=new Thickness(view.Left,view.Top,0,0);Surface.Width=view.Width;Surface.Height=view.Height;
+  if(!view.Visible){videoPanel?.Hide();return;}
+  Surface.Margin=new Thickness(0);Surface.Width=view.Width;Surface.Height=view.Height;
+  videoPanel?.Place(VideoViewport,view.Left,view.Top,view.Width,view.Height);
   // Finish this host's layout synchronously, then place its full video child.
   Surface.UpdateLayout();
   PlaceNativeVideo();
@@ -339,6 +341,20 @@ public sealed partial class VideoViewer : UserControl, IDisposable
   if(hostWindow!=null){hostWindow.LocationChanged+=UpdateWheelRegion;hostWindow.StateChanged+=UpdateWheelRegion;}
   UpdateWheelRegion(null,EventArgs.Empty);
  }
+ void StartVideoPanel()
+ {
+  if(videoPanel!=null||audioOnly)return;var owner=Window.GetWindow(this);if(owner==null)return;
+  VideoViewport.Children.Remove(Surface);Surface.Margin=new Thickness(0);
+  videoPanel=new MediaFloatingPanel(owner,Surface,keys:(sender,e)=>{if(owner is MainWindow main)main.MediaKeys(sender,e);},behindOverlays:true,opaque:true);
+  videoPanel.Place(VideoViewport,0,0,Math.Max(1,Surface.Width),Math.Max(1,Surface.Height));
+ }
+ void PositionVideoPanel()
+ {
+  if(videoPanel==null||videoWidth==0||videoHeight==0)return;
+  if(disposed||!IsVisible||!IsLoaded){videoPanel.Hide();return;}
+  var view=MediaZoomGeometry.Visible(videoWidth,videoHeight,VideoViewport.ActualWidth,VideoViewport.ActualHeight,videoScale,offsetX,offsetY);
+  if(view.Visible)videoPanel.Place(VideoViewport,view.Left,view.Top,view.Width,view.Height);else videoPanel.Hide();
+ }
  void StartControlsPanel()
  {
   if(disposed||controlsPanel!=null)return;
@@ -359,9 +375,10 @@ public sealed partial class VideoViewer : UserControl, IDisposable
  }
  void PositionControlsPanel(object? sender,EventArgs e)
  {
+  PositionVideoPanel();
   if(controlsPanel==null)return;
   if(disposed||!IsLoaded||!IsVisible||VideoLayout.ActualWidth<=0||VideoLayout.ActualHeight<=0||controlsOwner?.WindowState==WindowState.Minimized){controlsPanel.Hide();previousPanel?.Hide();nextPanel?.Hide();statusPanel?.Hide();return;}
-  var bounds=MediaOverlayLayout.Calculate(VideoLayout.ActualWidth,VideoLayout.ActualHeight,audioOnly?520:600).Controls;
+  var bounds=MediaOverlayLayout.Calculate(VideoLayout.ActualWidth,controlsOwner is MainWindow mainOwner?mainOwner.MediaOverlayHeight(VideoLayout.ActualWidth,VideoLayout.ActualHeight,true):VideoLayout.ActualHeight,audioOnly?520:600).Controls;
   controlsPanel.SetGlass(store.Settings.MediaGlass&&!StartupRecovery.SafeMode);
   controlsPanel.Place(VideoLayout,bounds.X,bounds.Y,bounds.Width,bounds.Height);
   double middle=Math.Max(0,(VideoLayout.ActualHeight-40)/2);
@@ -390,7 +407,7 @@ public sealed partial class VideoViewer : UserControl, IDisposable
    var l=ZoomResetButton.PointToScreen(new Point());var r=ZoomResetButton.PointToScreen(new Point(ZoomResetButton.ActualWidth,ZoomResetButton.ActualHeight));
    exclude=new(0,(int)l.X,(int)l.Y,(int)r.X,(int)r.Y);
   }
-  wheelInput.SetRegion(new VideoWheelInput.Region(new System.Windows.Interop.WindowInteropHelper(hostWindow).Handle,(int)start.X,(int)start.Y,(int)end.X,(int)end.Y,videoWidth>0,exclude));
+  wheelInput.SetRegion(new VideoWheelInput.Region(new System.Windows.Interop.WindowInteropHelper(hostWindow).Handle,(int)start.X,(int)start.Y,(int)end.X,(int)end.Y,videoWidth>0,exclude,videoPanel?.Handle??0));
  }
  void RenderInput(object? sender,EventArgs e)
  {
@@ -491,7 +508,7 @@ public sealed partial class VideoViewer : UserControl, IDisposable
  void QueuePreferences(){preferencesTimer.Stop();preferencesTimer.Start();}
  public void Dispose()
  {
-  if(disposed)return;disposed=true;brightnessTimer.Stop();StopControlsPanel();StopWheelInput();artworkCancel.Cancel();if(artworkTask==null)artworkCancel.Dispose();else _=artworkTask.ContinueWith(_=>artworkCancel.Dispose(),TaskScheduler.Default);AudioCover.Source=null;timer.Stop();preferencesTimer.Stop();SavePosition();plane?.Dispose();plane=null;Surface.Dispose();
+  if(disposed)return;disposed=true;brightnessTimer.Stop();StopControlsPanel();StopWheelInput();artworkCancel.Cancel();if(artworkTask==null)artworkCancel.Dispose();else _=artworkTask.ContinueWith(_=>artworkCancel.Dispose(),TaskScheduler.Default);AudioCover.Source=null;timer.Stop();preferencesTimer.Stop();SavePosition();plane?.Dispose();plane=null;Surface.Dispose();videoPanel?.Dispose();videoPanel=null;
   // Native Stop can block. Keep teardown away from the dispatcher and from the next first frame.
   _=Task.Run(async()=>
   {

@@ -11,6 +11,7 @@ public static class Program
   var arguments=Environment.GetCommandLineArgs().Skip(1).ToArray();
   if(arguments.FirstOrDefault()=="--webview-ready")return IsWebViewReady()?0:1;
   if(arguments.FirstOrDefault()=="--thumbnail"){try{return ThumbnailWorker.Run(arguments);}catch{return 1;}}
+  ExplorerFolderOrder.CaptureOrigin();
   AppLog.Write($"Iniciando RPM Viewer {typeof(Program).Assembly.GetName().Version}; SO={Environment.OSVersion}; arquitetura={RuntimeInformation.ProcessArchitecture}");
   AppDomain.CurrentDomain.UnhandledException+=(_,e)=>AppLog.Write("Falha não tratada.",e.ExceptionObject as Exception);
   TaskScheduler.UnobservedTaskException+=(_,e)=>{AppLog.Write("Falha em tarefa de segundo plano.",e.Exception);e.SetObserved();};

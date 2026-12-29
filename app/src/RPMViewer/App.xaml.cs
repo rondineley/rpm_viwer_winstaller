@@ -3,6 +3,7 @@ using RPMViewer.Services;
 namespace RPMViewer;
 public partial class App : Application
 {
+ protected override void OnExit(ExitEventArgs e){FilmstripThumbnails.StopWorkers();base.OnExit(e);}
  protected override void OnStartup(StartupEventArgs e)
  {
   base.OnStartup(e);

@@ -7,7 +7,7 @@ namespace RPMViewer.Services;
 /// over the visible video of the foreground owner. Other input is always forwarded.</summary>
 internal sealed class VideoWheelInput : IDisposable
 {
- internal sealed record Region(nint Owner,int Left,int Top,int Right,int Bottom,bool CanDrag=false,Region? Exclude=null);
+ internal sealed record Region(nint Owner,int Left,int Top,int Right,int Bottom,bool CanDrag=false,Region? Exclude=null,nint MediaRoot=0);
  internal readonly record struct Input(int Kind,int Delta,int X,int Y); // 0 wheel, 1 down, 2 move, 3 up, 4 cancel
  readonly VideoDragState drag=new();
  Region? region;
@@ -55,7 +55,7 @@ internal sealed class VideoWheelInput : IDisposable
     var root=GetAncestor(underMouse,2);
     if(drag.Owner!=0)
     {
-     var decision=drag.Route((uint)message,target!=null&&Owns(drag.Owner),underMouse==drag.Owner||root==drag.Owner);
+     var decision=drag.Route((uint)message,target!=null&&Owns(drag.Owner),underMouse==drag.Owner||MediaStageLayout.InputRoot(drag.Owner,target?.MediaRoot??0,root));
      if(decision.Kind==VideoDragState.Action.Cancel)Send(4);
      else if(decision.Kind==VideoDragState.Action.End)Send(3);
      else if(decision.Kind==VideoDragState.Action.Move)Send(2);
@@ -65,7 +65,7 @@ internal sealed class VideoWheelInput : IDisposable
     if(target!=null&&Owns(target.Owner))
     {
      bool Inside(Region r)=>PlaybackControls.WheelInside(input.Point.X,input.Point.Y,r.Left,r.Top,r.Right,r.Bottom);
-     if(Inside(target)&&(target.Exclude==null||!Inside(target.Exclude))&&(underMouse==target.Owner||root==target.Owner))
+     if(Inside(target)&&(target.Exclude==null||!Inside(target.Exclude))&&(underMouse==target.Owner||MediaStageLayout.InputRoot(target.Owner,target.MediaRoot,root)))
      {
       if(message==0x020A){int delta=PlaybackControls.WheelDelta(input.Data);if(delta!=0){Send(0,delta);return 1;}}
       if(message==0x0201&&target.CanDrag){drag.Start(target.Owner);Send(1);return 1;}

@@ -12,7 +12,7 @@ public sealed class BrowserViewer : UserControl, IDisposable
 {
  readonly WebView2 web=new(){AllowExternalDrop=false}; readonly string source; readonly CancellationToken token;
  string? asset; string mime=""; bool disposed; ulong? activeNavigation;
- ImageWindowRegion? imageRegion;
+ ImageWindowRegion? imageRegion;MediaFloatingPanel? imagePanel;Window? imageOwner;
  public event Action<int>? NavigateImage;
  public event Action<int,int,int>? ImageStateChanged;
  public event Action? Ready;
@@ -24,7 +24,7 @@ public sealed class BrowserViewer : UserControl, IDisposable
   Loaded-=Load;
   try
   {
-   if(FileKinds.Kind(source)=="Imagens"){imageRegion=new ImageWindowRegion(()=>web.Handle);imageRegion.HideUntilReady();}
+   if(FileKinds.Kind(source)=="Imagens"){StartImagePanel();imageRegion=new ImageWindowRegion(()=>imagePanel?.Handle??web.Handle);imageRegion.HideUntilReady();}
    var env=await BrowserEnvironment.GetAsync(token);
    if(disposed)return;
    await web.EnsureCoreWebView2Async(env); if(disposed)return; token.ThrowIfCancellationRequested();
@@ -81,6 +81,14 @@ public sealed class BrowserViewer : UserControl, IDisposable
   catch(OperationCanceledException){if(!disposed)Content=new TextBlock{Text="Leitura cancelada.",Margin=new Thickness(30)};}
   catch(Exception ex) when(ex is not OutOfMemoryException){AppLog.Write("Falha no leitor de conteúdo.",ex);if(!disposed)Content=new TextBlock{Text="Não foi possível abrir o conteúdo.\n"+ex.Message+(WebRuntime.BundledPath==null?"\nPara PDFs e imagens animadas/WEBP, é necessário o Microsoft Edge WebView2 Runtime.":"\nMantenha a pasta WebView2Runtime ao lado do EXE. No Windows 10, use uma pasta local em disco NTFS."),TextWrapping=TextWrapping.Wrap,Margin=new Thickness(30)};}
  }
+ void StartImagePanel()
+ {
+  if(imagePanel!=null)return;imageOwner=Window.GetWindow(this);if(imageOwner==null)return;
+  Content=null;imagePanel=new MediaFloatingPanel(imageOwner,web,keys:(sender,e)=>{if(imageOwner is MainWindow main)main.MediaKeys(sender,e);},behindOverlays:true,opaque:true);
+  LayoutUpdated+=PositionImagePanel;imageOwner.LocationChanged+=PositionImagePanel;imageOwner.StateChanged+=PositionImagePanel;PositionImagePanel(null,EventArgs.Empty);
+ }
+ void PositionImagePanel(object? sender,EventArgs e)
+ {if(disposed||!IsVisible||!IsLoaded)imagePanel?.Hide();else imagePanel?.Place(this,0,0,Math.Max(1,ActualWidth),Math.Max(1,ActualHeight));}
  public bool ForwardOutsideWheel(int delta,Point point)
  {
   if(disposed||imageRegion?.Clip is not {} clip||web.CoreWebView2==null||ActualWidth<=0||ActualHeight<=0)return false;
@@ -105,7 +113,7 @@ public sealed class BrowserViewer : UserControl, IDisposable
   if(!disposed&&web.CoreWebView2!=null)web.CoreWebView2.ShowPrintUI(CoreWebView2PrintDialogKind.System);
   return Task.CompletedTask;
  }
- public void Dispose(){imageRegion?.Dispose();imageRegion=null;disposed=true;web.Dispose();}
+ public void Dispose(){if(imageOwner!=null){imageOwner.LocationChanged-=PositionImagePanel;imageOwner.StateChanged-=PositionImagePanel;}LayoutUpdated-=PositionImagePanel;imageRegion?.Dispose();imageRegion=null;disposed=true;web.Dispose();imagePanel?.Dispose();imagePanel=null;}
  const string ImageHtml="""
  <!doctype html><html lang="pt-BR"><meta charset="utf-8"><style>
  *{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;background:transparent;color:#ddd;font:13px Segoe UI;overflow:hidden}

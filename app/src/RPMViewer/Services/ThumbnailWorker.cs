@@ -19,7 +19,7 @@ namespace RPMViewer.Services;
 public static class ThumbnailWorker
 {
  [DllImport("shell32.dll")] static extern int SHGetKnownFolderPath(ref Guid id,uint flags,IntPtr token,out IntPtr path);
- static string WorkRoot(){var id=new Guid("A520A1A4-1780-4FF6-BD18-167343C5AF16");Marshal.ThrowExceptionForHR(SHGetKnownFolderPath(ref id,0,IntPtr.Zero,out var pointer));try{return Path.Combine(Marshal.PtrToStringUni(pointer)!,"RPMViewer","ThumbnailWork");}finally{Marshal.FreeCoTaskMem(pointer);}}
+ internal static string WorkRoot(){var id=new Guid("A520A1A4-1780-4FF6-BD18-167343C5AF16");Marshal.ThrowExceptionForHR(SHGetKnownFolderPath(ref id,0,IntPtr.Zero,out var pointer));try{return Path.Combine(Marshal.PtrToStringUni(pointer)!,"RPMViewer","ThumbnailWork");}finally{Marshal.FreeCoTaskMem(pointer);}}
  public static int Run(string[] args)
  {
   if(args.Length!=4||!int.TryParse(args[3],out var edge)||edge<1||edge>512)return 2;
