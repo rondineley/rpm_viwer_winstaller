@@ -8,15 +8,15 @@ O RPM Viewer é um visualizador local para Windows 10 e 11 (64 bits). A interfac
 
 **[Baixar RPM Viewer 0.10.9 para Windows x64](https://github.com/rondineley/rpm_viwer_winstaller/releases/download/v0.10.9/RPMViewer-0.10.9-Setup-x64.exe)** · [Notas da versão e código-fonte](https://github.com/rondineley/rpm_viwer_winstaller/releases/tag/v0.10.9)
 
-## Atualização 0.10.35 — miniaturas retráteis e interface pixelada
+## Atualização 0.10.36 — correção do fundo preto
 
-[**Baixar atualizador 0.10.35 x64**](https://github.com/rondineley/rpm_viwer_winstaller/raw/refs/heads/main/updates/v0.10.35/RPMViewer-0.10.35-Atualizar-x64.exe) · [Histórico](CHANGELOG.md) · [Notas](app/docs/ATUALIZACAO-0.10.35.md) · [Testes](app/docs/TESTES-0.10.35.md)
+[**Baixar atualizador 0.10.36 x64**](https://github.com/rondineley/rpm_viwer_winstaller/raw/refs/heads/main/updates/v0.10.36/RPMViewer-0.10.36-Atualizar-x64.exe) · [Notas](app/docs/ATUALIZACAO-0.10.36.md) · [Testes](app/docs/TESTES-0.10.36.md) · [Histórico](CHANGELOG.md)
 
-Miniaturas recolhem após 5 segundos sem interação e retornam com o mouse na região inferior. Fundo carvão translúcido **sem desfoque**, fonte pixelada grossa incorporada e controles mais espessos. A sequência mista da pasta continua disponível; leitura exata da ordem depende de uma janela compatível do Explorador.
+Troca a composição do fundo sem blur e retira preenchimentos opacos que podiam encobrir a área atrás da janela. Novo padrão de escurecimento 60%, preservando personalizações e volume. Miniaturas retráteis e fonte pixelada mantidas.
 
-Requer base completa 0.10.0 a 0.10.34. Para instalação nova, use o Setup 0.10.9 acima e depois este atualizador. Feche o programa antes de atualizar.
+Requer base completa 0.10.0 a 0.10.35. Feche o aplicativo antes de atualizar. Para instalação nova, use o Setup completo acima e depois este atualizador.
 
-Build e 10180 verificações passaram. Aparência e instalação Windows pendentes. Pacote em `updates/v0.10.35/`, sem nova GitHub Release. [Versões anteriores](updates/). Processo em [AGENTS.md](AGENTS.md).
+10185 verificações passaram; compilação e conferência do pacote registradas nas notas. Transparência real e instalação Windows ainda pendentes. Pacote no repositório, sem nova GitHub Release. [Versões anteriores](updates/).
 
 ## Prévias da interface
 

@@ -18,7 +18,7 @@ public sealed class Preferences
  public Dictionary<string,FolderOrderPreference> FolderOrders {get;set;} = new(StringComparer.OrdinalIgnoreCase);
  public bool MediaDimBackdrop {get;set;} = true;
  public int ReferenceBackgroundVersion {get;set;}
- public double MediaDimPercent {get;set;} = 85;
+ public double MediaDimPercent {get;set;} = 60;
  public bool MediaGlass {get;set;} = true;
  public bool MediaClearBackdrop {get;set;} = true;
  public double MediaTransparencyPercent {get;set;} = 98;
@@ -73,7 +73,7 @@ public sealed class LibraryStore
     Settings=JsonSerializer.Deserialize<Preferences>(File.ReadAllText(settingsPath))??new();
   }
   catch(Exception e)when(e is IOException or JsonException or UnauthorizedAccessException or System.Security.SecurityException){AppLog.Write("Preferências inválidas ou indisponíveis; usando valores padrão.",e);}
-  referenceProfilePending=Settings.ReferenceBackgroundVersion<1;Normalize();baseline=JsonSerializer.Serialize(Settings);
+  referenceProfilePending=Settings.ReferenceBackgroundVersion<2;Normalize();baseline=JsonSerializer.Serialize(Settings);
  }
  void Normalize()
  {
@@ -83,8 +83,8 @@ public sealed class LibraryStore
   Settings.Positions=positions;Settings.CacheLimitMb=Math.Clamp(Settings.CacheLimitMb,16,16384);
   Settings.VideoVolume=double.IsFinite(Settings.VideoVolume)?Math.Clamp(Settings.VideoVolume,0,100):50;
   Settings.FolderOrders??=new(StringComparer.OrdinalIgnoreCase);
-  if(Settings.ReferenceBackgroundVersion<1){Settings.MediaDimBackdrop=true;Settings.MediaGlass=true;Settings.MediaDimPercent=85;Settings.ReferenceBackgroundVersion=1;}
-  Settings.MediaDimPercent=double.IsFinite(Settings.MediaDimPercent)?Math.Clamp(Settings.MediaDimPercent,20,95):85;
+  if(Settings.ReferenceBackgroundVersion<2){if(Settings.ReferenceBackgroundVersion==0){Settings.MediaDimBackdrop=true;Settings.MediaGlass=true;}if(Settings.ReferenceBackgroundVersion==0||Settings.MediaDimPercent==85)Settings.MediaDimPercent=60;Settings.ReferenceBackgroundVersion=2;}
+  Settings.MediaDimPercent=double.IsFinite(Settings.MediaDimPercent)?Math.Clamp(Settings.MediaDimPercent,20,95):60;
   Settings.MediaTransparencyPercent=double.IsFinite(Settings.MediaTransparencyPercent)?Math.Clamp(Settings.MediaTransparencyPercent,0,100):98;
   Settings.MediaBackdropDim=double.IsFinite(Settings.MediaBackdropDim)?Math.Clamp(Settings.MediaBackdropDim,.2,.85):.64;
   if(Settings.VideoVolumePercent is {} volume)Settings.VideoVolumePercent=PlaybackControls.Volume(volume);
@@ -138,7 +138,7 @@ public sealed class LibraryStore
      JsonObject disk;
      try{var content=File.Exists(settingsPath)&&new FileInfo(settingsPath).Length<=8*1024*1024?File.ReadAllText(settingsPath):"{}";_ = JsonSerializer.Deserialize<Preferences>(content);disk=JsonNode.Parse(content) as JsonObject??new JsonObject();}
      catch(JsonException){disk=new JsonObject();}
-     bool migrateProfile=referenceProfilePending&&(disk[nameof(Preferences.ReferenceBackgroundVersion)]?.GetValue<int>()??0)<1;
+     bool migrateProfile=referenceProfilePending&&(disk[nameof(Preferences.ReferenceBackgroundVersion)]?.GetValue<int>()??0)<2;
      foreach(var property in local)
      {
       bool profileField=migrateProfile&&property.Key is nameof(Preferences.ReferenceBackgroundVersion) or nameof(Preferences.MediaDimPercent) or nameof(Preferences.MediaDimBackdrop) or nameof(Preferences.MediaGlass);
