@@ -1,0 +1,11 @@
+RPM Pixel Bold is a renamed, static weight-700 derivative of Pixelify Sans.
+Copyright 2021 The Pixelify Sans Project Authors.
+Upstream: https://github.com/google/fonts/tree/main/ofl/pixelifysans
+Font project: https://github.com/eifetx/Pixelify-Sans
+License: SIL Open Font License 1.1, included in PixelifySans-OFL.txt.
+This derivative was instantiated with fontTools 4.61.1 from PixelifySans[wght].ttf
+(upstream Git blob 2d7eb388ee499fbcf3e992723ec409c095640104).
+Family and PostScript names were changed to RPM Pixel / RPMPixel-Bold.
+No Minecraft font or game asset is included; this is an independently licensed
+pixel-style typeface. The font is embedded in the application, not installed
+as a Windows system font. The font software remains under the OFL 1.1.

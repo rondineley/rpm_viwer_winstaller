@@ -17,7 +17,8 @@ public sealed class Preferences
  public bool FollowExplorerOrder {get;set;} = true;
  public Dictionary<string,FolderOrderPreference> FolderOrders {get;set;} = new(StringComparer.OrdinalIgnoreCase);
  public bool MediaDimBackdrop {get;set;} = true;
- public double MediaDimPercent {get;set;} = 72;
+ public int ReferenceBackgroundVersion {get;set;}
+ public double MediaDimPercent {get;set;} = 85;
  public bool MediaGlass {get;set;} = true;
  public bool MediaClearBackdrop {get;set;} = true;
  public double MediaTransparencyPercent {get;set;} = 98;
@@ -59,7 +60,7 @@ public sealed class LibraryStore
  public static readonly string Cache = System.IO.Path.Combine(Root,"Cache");
  readonly object gate = new();
  readonly string settingsPath;
- string baseline="";
+ string baseline="";bool referenceProfilePending;
  public string? LastSaveError {get;private set;}
  public Preferences Settings {get;private set;} = new();
  public LibraryStore(string? directory=null)
@@ -72,7 +73,7 @@ public sealed class LibraryStore
     Settings=JsonSerializer.Deserialize<Preferences>(File.ReadAllText(settingsPath))??new();
   }
   catch(Exception e)when(e is IOException or JsonException or UnauthorizedAccessException or System.Security.SecurityException){AppLog.Write("Preferências inválidas ou indisponíveis; usando valores padrão.",e);}
-  Normalize();baseline=JsonSerializer.Serialize(Settings);
+  referenceProfilePending=Settings.ReferenceBackgroundVersion<1;Normalize();baseline=JsonSerializer.Serialize(Settings);
  }
  void Normalize()
  {
@@ -82,7 +83,8 @@ public sealed class LibraryStore
   Settings.Positions=positions;Settings.CacheLimitMb=Math.Clamp(Settings.CacheLimitMb,16,16384);
   Settings.VideoVolume=double.IsFinite(Settings.VideoVolume)?Math.Clamp(Settings.VideoVolume,0,100):50;
   Settings.FolderOrders??=new(StringComparer.OrdinalIgnoreCase);
-  Settings.MediaDimPercent=double.IsFinite(Settings.MediaDimPercent)?Math.Clamp(Settings.MediaDimPercent,20,95):72;
+  if(Settings.ReferenceBackgroundVersion<1){Settings.MediaDimBackdrop=true;Settings.MediaGlass=true;Settings.MediaDimPercent=85;Settings.ReferenceBackgroundVersion=1;}
+  Settings.MediaDimPercent=double.IsFinite(Settings.MediaDimPercent)?Math.Clamp(Settings.MediaDimPercent,20,95):85;
   Settings.MediaTransparencyPercent=double.IsFinite(Settings.MediaTransparencyPercent)?Math.Clamp(Settings.MediaTransparencyPercent,0,100):98;
   Settings.MediaBackdropDim=double.IsFinite(Settings.MediaBackdropDim)?Math.Clamp(Settings.MediaBackdropDim,.2,.85):.64;
   if(Settings.VideoVolumePercent is {} volume)Settings.VideoVolumePercent=PlaybackControls.Volume(volume);
@@ -136,9 +138,11 @@ public sealed class LibraryStore
      JsonObject disk;
      try{var content=File.Exists(settingsPath)&&new FileInfo(settingsPath).Length<=8*1024*1024?File.ReadAllText(settingsPath):"{}";_ = JsonSerializer.Deserialize<Preferences>(content);disk=JsonNode.Parse(content) as JsonObject??new JsonObject();}
      catch(JsonException){disk=new JsonObject();}
+     bool migrateProfile=referenceProfilePending&&(disk[nameof(Preferences.ReferenceBackgroundVersion)]?.GetValue<int>()??0)<1;
      foreach(var property in local)
      {
-      if(JsonNode.DeepEquals(property.Value,previous[property.Key])&&disk.ContainsKey(property.Key))continue;
+      bool profileField=migrateProfile&&property.Key is nameof(Preferences.ReferenceBackgroundVersion) or nameof(Preferences.MediaDimPercent) or nameof(Preferences.MediaDimBackdrop) or nameof(Preferences.MediaGlass);
+      if(!profileField&&JsonNode.DeepEquals(property.Value,previous[property.Key])&&disk.ContainsKey(property.Key))continue;
       if(property.Key==nameof(Preferences.Recent))
       {
        var mine=property.Value!.Deserialize<List<string>>()!;var before=previous[property.Key]!.Deserialize<List<string>>()!;
@@ -157,7 +161,7 @@ public sealed class LibraryStore
       else disk[property.Key]=property.Value?.DeepClone();
      }
      File.WriteAllText(temporary,disk.ToJsonString(new JsonSerializerOptions{WriteIndented=true}));File.Move(temporary,settingsPath,true);
-     Settings=disk.Deserialize<Preferences>()??new();Normalize();baseline=JsonSerializer.Serialize(Settings);LastSaveError=null;return true;
+     Settings=disk.Deserialize<Preferences>()??new();referenceProfilePending=false;Normalize();baseline=JsonSerializer.Serialize(Settings);LastSaveError=null;return true;
     }
     finally{if(acquired)mutex.ReleaseMutex();}
    }

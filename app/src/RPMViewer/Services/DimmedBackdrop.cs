@@ -12,7 +12,7 @@ internal static class DimmedBackdrop
  [DllImport("user32.dll",SetLastError=true)] [return:MarshalAs(UnmanagedType.Bool)] static extern bool SetLayeredWindowAttributes(nint hwnd,uint color,byte alpha,uint flags);
  [DllImport("user32.dll")] static extern bool RedrawWindow(nint hwnd,nint rect,nint region,uint flags);
  public static bool IsActive(Window window)=>active.ContainsKey(window);
- public static bool Apply(Window window,bool enabled,double percent=72)
+ public static bool Apply(Window window,bool enabled,double percent=85)
  {
   var hwnd=new WindowInteropHelper(window).Handle;if(hwnd==0)return false;
   if(!enabled)
@@ -21,7 +21,7 @@ internal static class DimmedBackdrop
    return false;
   }
   var style=(long)GetStyle(hwnd,-20);if(!active.ContainsKey(window)){active[window]=(style&Layered)!=0;window.Closed+=(_,_)=>active.Remove(window);}
-  SetStyle(hwnd,-20,(nint)(style|Layered));
+  if((style&Layered)==0)SetStyle(hwnd,-20,(nint)(style|Layered));
   byte alpha=MediaStageLayout.DimAlpha(percent);
   if(SetLayeredWindowAttributes(hwnd,0,alpha,2))return true;
   Apply(window,false);return false;

@@ -8,17 +8,15 @@ O RPM Viewer é um visualizador local para Windows 10 e 11 (64 bits). A interfac
 
 **[Baixar RPM Viewer 0.10.9 para Windows x64](https://github.com/rondineley/rpm_viwer_winstaller/releases/download/v0.10.9/RPMViewer-0.10.9-Setup-x64.exe)** · [Notas da versão e código-fonte](https://github.com/rondineley/rpm_viwer_winstaller/releases/tag/v0.10.9)
 
-## Atualização 0.10.34 — miniaturas e sequência da pasta
+## Atualização 0.10.35 — miniaturas retráteis e interface pixelada
 
-[**Baixar atualizador 0.10.34 x64**](https://github.com/rondineley/rpm_viwer_winstaller/raw/refs/heads/main/updates/v0.10.34/RPMViewer-0.10.34-Atualizar-x64.exe) · [Código](app/) · [Histórico](CHANGELOG.md) · [Notas](app/docs/ATUALIZACAO-0.10.34.md) · [Testes](app/docs/TESTES-0.10.34.md)
+[**Baixar atualizador 0.10.35 x64**](https://github.com/rondineley/rpm_viwer_winstaller/raw/refs/heads/main/updates/v0.10.35/RPMViewer-0.10.35-Atualizar-x64.exe) · [Histórico](CHANGELOG.md) · [Notas](app/docs/ATUALIZACAO-0.10.35.md) · [Testes](app/docs/TESTES-0.10.35.md)
 
-Faixa inferior de miniaturas com imagens e vídeos juntos; clique abre, seleção acompanha as setas e a lista é atualizada quando a pasta muda. Consulta a ordem da janela do Explorador quando disponível. Sem view compatível, usa ordenação local salva por pasta; **não há garantia de ordem exata em todos os contextos do Shell**.
+Miniaturas recolhem após 5 segundos sem interação e retornam com o mouse na região inferior. Fundo carvão translúcido **sem desfoque**, fonte pixelada grossa incorporada e controles mais espessos. A sequência mista da pasta continua disponível; leitura exata da ordem depende de uma janela compatível do Explorador.
 
-Novo **⋯ → Efeito do fundo → Escurecido · estilo da referência**, translúcido sem blur, com mídia em camada opaca separada. Intensidade em **Escurecimento do novo fundo**. Modos de vidro anteriores continuam opcionais.
+Requer base completa 0.10.0 a 0.10.34. Para instalação nova, use o Setup 0.10.9 acima e depois este atualizador. Feche o programa antes de atualizar.
 
-Exige base completa 0.10.0 a 0.10.33. Para instalação nova, use o Setup 0.10.9 acima e depois este atualizador. Feche o programa antes de atualizar.
-
-Compilação e 10171 verificações passaram. COM, miniaturas/fundo em execução e instalação Windows pendentes; não há captura da interface desta versão. Pacote em `updates/v0.10.34/`, sem nova GitHub Release. [Versões anteriores](updates/). Processo em [AGENTS.md](AGENTS.md).
+Build e 10180 verificações passaram. Aparência e instalação Windows pendentes. Pacote em `updates/v0.10.35/`, sem nova GitHub Release. [Versões anteriores](updates/). Processo em [AGENTS.md](AGENTS.md).
 
 ## Prévias da interface
 

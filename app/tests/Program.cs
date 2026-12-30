@@ -1,4 +1,13 @@
 using RPMViewer.Services;
+if(args.Length==3&&args[0]=="--validate-ui-font")
+{
+ var assembly=System.Reflection.Assembly.LoadFile(Path.GetFullPath(args[1]));
+ using var stream=assembly.GetManifestResourceStream("RPMViewer.g.resources")??throw new Exception("Recursos WPF ausentes");
+ using var reader=new System.Resources.ResourceReader(stream);string? fontKey=null;foreach(System.Collections.DictionaryEntry item in reader)if(((string)item.Key).Equals("assets/fonts/rpmpixel-bold.ttf",StringComparison.OrdinalIgnoreCase))fontKey=(string)item.Key;
+ if(fontKey==null)throw new Exception("Fonte não foi incorporada");reader.GetResourceData(fontKey,out _,out var fontData);var expectedFont=File.ReadAllBytes(args[2]);
+ if(fontData.Length<4||!fontData.AsSpan(4).SequenceEqual(expectedFont))throw new Exception("Bytes da fonte incorporada diferem do arquivo-fonte");
+ Console.WriteLine("OK: fonte bold incorporada byte a byte no executável gerenciado.");return;
+}
 if(args.Length==2&&args[0]=="--validate-pe")
 {
  int validated=0;foreach(var path in Directory.EnumerateFiles(args[1],"*",SearchOption.AllDirectories).Where(p=>Path.GetExtension(p).Equals(".dll",StringComparison.OrdinalIgnoreCase)||Path.GetExtension(p).Equals(".exe",StringComparison.OrdinalIgnoreCase))){PeFile.Validate(path);validated++;}
@@ -116,7 +125,7 @@ try
  Check(MediaStageLayout.OverlayHeight(1280,720,true,true)==632,"Janela estreita afasta controles da faixa de miniaturas");
  Check(MediaStageLayout.OverlayHeight(640,480,false,true)==480,"Ocultar miniaturas devolve espaço dos controles");
  Check(MediaStageLayout.DimAlpha(72)==184&&MediaStageLayout.DimAlpha(45)<MediaStageLayout.DimAlpha(85),"Novo fundo escurecido tem opacidade limitada e ajustável");
- Check(MediaStageLayout.DimAlpha(double.NaN)==184&&MediaStageLayout.DimAlpha(200)==242,"Opacidade inválida não oculta completamente a área de trabalho");
+ Check(MediaStageLayout.DimAlpha(double.NaN)==217&&MediaStageLayout.DimAlpha(200)==242,"Opacidade inválida não oculta completamente a área de trabalho");
  Check(MediaStageLayout.InputRoot((nint)10,(nint)20,(nint)20)&&MediaStageLayout.InputRoot((nint)10,(nint)20,(nint)10),"Gestos de vídeo aceitam a nova superfície e a janela principal");
  Check(!MediaStageLayout.InputRoot((nint)10,(nint)20,(nint)30)&&!MediaStageLayout.InputRoot(0,(nint)20,(nint)20),"Gestos não consomem clique dos botões, miniaturas e outras janelas");
  var sequenceDir=Path.Combine(root,"mixed-sequence");Directory.CreateDirectory(sequenceDir);
@@ -139,6 +148,18 @@ try
  var stagePrefs=new LibraryStore(Path.Combine(root,"stage-prefs"));Check(stagePrefs.Settings.ShowFilmstrip&&stagePrefs.Settings.FollowExplorerOrder&&stagePrefs.Settings.MediaDimBackdrop,"Miniaturas, acompanhamento do Explorador e novo fundo habilitados por padrão");
  stagePrefs.Settings.ShowFilmstrip=false;stagePrefs.Settings.MediaDimPercent=65;stagePrefs.Settings.FolderOrders[sequenceDir]=new FolderOrderPreference("Modified",true);stagePrefs.Save();
  var stageReopen=new LibraryStore(Path.Combine(root,"stage-prefs"));Check(!stageReopen.Settings.ShowFilmstrip&&stageReopen.Settings.MediaDimPercent==65&&stageReopen.Settings.FolderOrders[sequenceDir]==new FolderOrderPreference("Modified",true),"Preferências da faixa, fundo e ordenação por pasta persistem");
+ var autoFilmstrip=new FilmstripVisibility();autoFilmstrip.Touch(0);
+ Check(!autoFilmstrip.Tick(4.999,false),"Miniaturas permanecem visíveis antes dos cinco segundos");
+ Check(autoFilmstrip.Tick(5,false),"Miniaturas se recolhem aos cinco segundos sem interação");
+ Check(!autoFilmstrip.Tick(5.1,true),"Ponteiro sobre a faixa revela miniaturas recolhidas");
+ Check(!autoFilmstrip.Tick(20,true),"Miniaturas não se escondem debaixo do ponteiro parado");
+ Check(!autoFilmstrip.Tick(24.99,false)&&autoFilmstrip.Tick(25,false),"Saída do ponteiro reinicia o prazo de cinco segundos");
+ autoFilmstrip.Touch(30);Check(!autoFilmstrip.Tick(34.9,false)&&autoFilmstrip.Tick(35,false),"Teclado ou mudança de arquivo reinicia prazo sem confundir consultas de pasta");
+ var referenceDir=Path.Combine(root,"reference-profile");Directory.CreateDirectory(referenceDir);
+ File.WriteAllText(Path.Combine(referenceDir,"preferences.json"),"{\"MediaDimPercent\":72,\"MediaDimBackdrop\":false,\"MediaGlass\":false,\"VideoVolumePercent\":61}");
+ var referenceStore=new LibraryStore(referenceDir);Check(referenceStore.Settings.MediaDimPercent==85&&referenceStore.Settings.MediaDimBackdrop&&referenceStore.Settings.MediaGlass,"Atualização aplica perfil escuro sem desfoque uma única vez");
+ referenceStore.Save();Check(new LibraryStore(referenceDir).Settings.MediaDimPercent==85&&new LibraryStore(referenceDir).Settings.VideoVolumePercent==61,"Perfil migra também no arquivo salvo sem alterar volume");
+ referenceStore.Settings.MediaDimPercent=65;referenceStore.Save();Check(new LibraryStore(referenceDir).Settings.MediaDimPercent==65,"Ajustes posteriores do fundo não são redefinidos a cada abertura");
  var boostedStore=new LibraryStore(Path.Combine(root,"volume-boost"));boostedStore.Settings.VideoVolumePercent=175.5;boostedStore.Save();
  Check(new LibraryStore(Path.Combine(root,"volume-boost")).Settings.VideoVolumePercent==175.5,"Amplificação acima de 100% persiste ao reabrir");
  Check(PlaybackControls.LegacyVolume(50)==25,"Migração mantém volume anterior");

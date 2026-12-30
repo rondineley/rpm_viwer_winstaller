@@ -1,3 +1,7 @@
+Delete "$INSTDIR\docs\ATUALIZACAO-0.10.35.md"
+Delete "$INSTDIR\docs\TESTES-0.10.35.md"
+Delete "$INSTDIR\licenses\PixelifySans-OFL.txt"
+Delete "$INSTDIR\licenses\RPM-Pixel-NOTICE.txt"
 Delete "$INSTDIR\docs\ATUALIZACAO-0.10.34.md"
 Delete "$INSTDIR\docs\TESTES-0.10.34.md"
 Delete "$INSTDIR\docs\ATUALIZACAO-0.10.33.md"

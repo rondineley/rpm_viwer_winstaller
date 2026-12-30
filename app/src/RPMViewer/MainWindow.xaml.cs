@@ -250,12 +250,12 @@ public partial class MainWindow : Window
   bool dim=media&&store.Settings.MediaGlass&&store.Settings.MediaDimBackdrop&&!StartupRecovery.SafeMode&&!SystemParameters.HighContrast;
   if(dim)DesktopBackdrop.Apply(this,false);
   bool dimApplied=DimmedBackdrop.Apply(this,dim,store.Settings.MediaDimPercent);
-  bool glass=!dimApplied&&DesktopBackdrop.Apply(this,media&&store.Settings.MediaGlass&&!StartupRecovery.SafeMode,refresh,store.Settings.MediaClearBackdrop);
-  Background=glass?Brushes.Transparent:Brushes.Black;
+  bool glass=!dim&&DesktopBackdrop.Apply(this,media&&store.Settings.MediaGlass&&!StartupRecovery.SafeMode,refresh,store.Settings.MediaClearBackdrop);
+  Background=dim?new SolidColorBrush(Color.FromRgb(26,32,28)):glass?Brushes.Transparent:Brushes.Black;
   ViewerHost.Background=Brushes.Transparent;
   var tint=BackdropPolicy.TintOpacity(DesktopBackdrop.UsesSystemAcrylic(this),BackdropPolicy.TransparencyToDim(store.Settings.MediaTransparencyPercent));
   DesktopBackdrop.SetTint(this,tint);
-  WindowFrame.Background=dimApplied?Brushes.Black:glass?new SolidColorBrush(Color.FromArgb((byte)Math.Round(tint*255),12,14,16)):Brushes.Transparent;
+  WindowFrame.Background=dim?new SolidColorBrush(Color.FromRgb(26,32,28)):glass?new SolidColorBrush(Color.FromArgb((byte)Math.Round(tint*255),12,14,16)):Brushes.Transparent;
   WindowFrame.CornerRadius=new CornerRadius(WindowState==WindowState.Normal?10:0);
   WindowFrame.BorderThickness=new Thickness(!media&&WindowState==WindowState.Normal?1:0);
   DesktopBackdrop.ApplyCorners(this);
@@ -489,7 +489,7 @@ public partial class MainWindow : Window
   foreach(var option in new[]{("Escurecido · estilo da referência",0),("Vidro suave · Windows 11",1),("Acrílico · desfoque do Windows",2)})
   {var value=option.Item2;var item=new MenuItem{Header=option.Item1,IsCheckable=true,IsChecked=value==0?store.Settings.MediaDimBackdrop:!store.Settings.MediaDimBackdrop&&store.Settings.MediaClearBackdrop==(value==1)};item.Click+=(_,_)=>{store.Settings.MediaDimBackdrop=value==0;store.Settings.MediaClearBackdrop=value==1;store.Save();UpdateMediaBackdrop(true);};effect.Items.Add(item);}menu.Items.Add(effect);
   var shade=new MenuItem{Header="Escurecimento do novo fundo"};
-  foreach(var option in new[]{("Leve · 45%",45d),("Equilibrado · 65%",65d),("Referência · 72%",72d),("Mais escuro · 85%",85d)})
+  foreach(var option in new[]{("Leve · 45%",45d),("Equilibrado · 65%",65d),("Referência · 85%",85d),("Mais escuro · 92%",92d)})
   {var level=option.Item2;var item=new MenuItem{Header=option.Item1,IsCheckable=true,IsChecked=Math.Abs(store.Settings.MediaDimPercent-level)<.01};item.Click+=(_,_)=>{store.Settings.MediaDimPercent=level;store.Save();UpdateMediaBackdrop();};shade.Items.Add(item);}menu.Items.Add(shade);
   var dim=new MenuItem{Header="Transparência extra do modo vidro"};
   foreach(var option in new[]{("Máxima · 98%",98d),("Muito transparente · 90%",90d),("Equilibrado · 75%",75d),("Mais escuro · 40%",40d)})
