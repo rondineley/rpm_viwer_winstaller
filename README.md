@@ -8,15 +8,15 @@ O RPM Viewer é um visualizador local para Windows 10 e 11 (64 bits). A interfac
 
 **[Baixar RPM Viewer 0.10.9 para Windows x64](https://github.com/rondineley/rpm_viwer_winstaller/releases/download/v0.10.9/RPMViewer-0.10.9-Setup-x64.exe)** · [Notas da versão e código-fonte](https://github.com/rondineley/rpm_viwer_winstaller/releases/tag/v0.10.9)
 
-## Atualização 0.10.36 — correção do fundo preto
+## Atualização 0.10.37 — fundo transparente escuro
 
-[**Baixar atualizador 0.10.36 x64**](https://github.com/rondineley/rpm_viwer_winstaller/raw/refs/heads/main/updates/v0.10.36/RPMViewer-0.10.36-Atualizar-x64.exe) · [Notas](app/docs/ATUALIZACAO-0.10.36.md) · [Testes](app/docs/TESTES-0.10.36.md) · [Histórico](CHANGELOG.md)
+[**Baixar atualizador 0.10.37 x64**](https://github.com/rondineley/rpm_viwer_winstaller/raw/refs/heads/main/updates/v0.10.37/RPMViewer-0.10.37-Atualizar-x64.exe) · [Notas](app/docs/ATUALIZACAO-0.10.37.md) · [Testes](app/docs/TESTES-0.10.37.md) · [Histórico](CHANGELOG.md)
 
-Troca a composição do fundo sem blur e retira preenchimentos opacos que podiam encobrir a área atrás da janela. Novo padrão de escurecimento 60%, preservando personalizações e volume. Miniaturas retráteis e fonte pixelada mantidas.
+Usa transparência por pixel do WPF, com camada escura sem desfoque, substituindo o mecanismo nativo das versões anteriores. Intensidade salva e opacidade própria da mídia mantidas. Leitores HWND têm superfície opaca separada; menu do fundo simplificado.
 
-Requer base completa 0.10.0 a 0.10.35. Feche o aplicativo antes de atualizar. Para instalação nova, use o Setup completo acima e depois este atualizador.
+Feche o programa antes de atualizar. Requer base completa 0.10.0 a 0.10.36; para instalação nova, use o Setup completo acima e depois este pacote.
 
-10185 verificações passaram; compilação e conferência do pacote registradas nas notas. Transparência real e instalação Windows ainda pendentes. Pacote no repositório, sem nova GitHub Release. [Versões anteriores](updates/).
+Build e 10192 verificações passaram. Transparência real, foco, DPI e instalação Windows pendentes. Pacote no repositório sem nova GitHub Release. [Versões anteriores](updates/).
 
 ## Prévias da interface
 

@@ -126,7 +126,13 @@ try
  Check(MediaStageLayout.OverlayHeight(640,480,false,true)==480,"Ocultar miniaturas devolve espaço dos controles");
  Check(MediaStageLayout.DimAlpha(72)==184&&MediaStageLayout.DimAlpha(45)<MediaStageLayout.DimAlpha(85),"Novo fundo escurecido tem opacidade limitada e ajustável");
  Check(MediaStageLayout.DimAlpha(double.NaN)==153&&MediaStageLayout.DimAlpha(200)==242,"Opacidade inválida não oculta completamente a área de trabalho");
- Check(MediaStageLayout.DimTint(60)==0x991C201Au,"Tintura de carvão usa alfa único de 60% e ordem ABGR nativa");
+
+ Check(WindowResizeGeometry.Hit(1,1,1280,820,6,24)==13,"Redimensionamento superior esquerdo sem WindowChrome");
+ Check(WindowResizeGeometry.Hit(1,819,1280,820,6,24)==16&&WindowResizeGeometry.Hit(1279,819,1280,820,6,24)==17,"Cantos inferiores permitem redimensionar janela transparente");
+ Check(WindowResizeGeometry.Hit(1279,1,1280,820,6,24)==0&&WindowResizeGeometry.Hit(1200,3,1280,820,6,24)==0,"Botões da janela permanecem clicáveis na borda superior direita");
+ Check(WindowResizeGeometry.Hit(1279,50,1280,820,6,24)==11&&WindowResizeGeometry.Hit(500,1,1280,820,6,24)==12,"Bordas direita e superior mantêm redimensionamento");
+ Check(WindowResizeGeometry.Hit(-1,50,1280,820,6,24)==0&&WindowResizeGeometry.Hit(500,400,1280,820,6,24)==0,"Fora da janela e centro não iniciam redimensionamento");
+ Check(WindowResizeGeometry.Hit(1780,3,1920,1230,9,36)==0&&WindowResizeGeometry.Hit(1919,80,1920,1230,9,36)==11,"Borda em DPI ampliado preserva controles");
  Check(MediaStageLayout.InputRoot((nint)10,(nint)20,(nint)20)&&MediaStageLayout.InputRoot((nint)10,(nint)20,(nint)10),"Gestos de vídeo aceitam a nova superfície e a janela principal");
  Check(!MediaStageLayout.InputRoot((nint)10,(nint)20,(nint)30)&&!MediaStageLayout.InputRoot(0,(nint)20,(nint)20),"Gestos não consomem clique dos botões, miniaturas e outras janelas");
  var sequenceDir=Path.Combine(root,"mixed-sequence");Directory.CreateDirectory(sequenceDir);

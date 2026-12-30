@@ -1099,3 +1099,7 @@ RMDir "$INSTDIR\cs"
 
  Delete "$INSTDIR\docs\ATUALIZACAO-0.10.36.md"
  Delete "$INSTDIR\docs\TESTES-0.10.36.md"
+
+Delete "$INSTDIR\docs\ATUALIZACAO-0.10.37.md"
+Delete "$INSTDIR\docs\TESTES-0.10.37.md"
+RMDir "$INSTDIR\docs"

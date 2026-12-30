@@ -16,6 +16,9 @@ static class XamlResourcesChecks
   const string start="<ResourceDictionary xmlns='http://schemas.microsoft.com/winfx/2006/xaml/presentation' xmlns:x='http://schemas.microsoft.com/winfx/2006/xaml'>";
   check(Duplicates(XDocument.Parse(start+"<Style TargetType='ToolTip'/><Style TargetType='ToolTip'/></ResourceDictionary>")).Length==1,"Detecta a duplicação ToolTip que impedia a inicialização");
   check(Duplicates(XDocument.Parse(start+"<Style TargetType='ToolTip'/><Style x:Key='NamedTip' TargetType='ToolTip'/></ResourceDictionary>")).Length==0,"Estilo nomeado não colide com estilo implícito");
+  var main=XDocument.Load(Path.Combine(AppContext.BaseDirectory,"ThemeResources","MainWindow.xaml"));
+  check(main.Root?.Attribute("AllowsTransparency")?.Value=="True"&&main.Root?.Attribute("WindowStyle")?.Value=="None","Janela cria superfície transparente por pixel desde a inicialização");
+  check(!main.Descendants().Any(e=>e.Name.LocalName=="WindowChrome.WindowChrome"),"WindowChrome não substitui a superfície transparente por vidro nativo");
   var files=Directory.GetFiles(Path.Combine(AppContext.BaseDirectory,"ThemeResources"),"*.xaml");
   check(files.Length>=4,"Recursos XAML reais disponíveis para regressão");
   foreach(var file in files)

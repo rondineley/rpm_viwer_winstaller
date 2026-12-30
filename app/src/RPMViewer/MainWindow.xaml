@@ -1,5 +1,5 @@
-<Window x:Class="RPMViewer.MainWindow" xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" xmlns:shell="clr-namespace:System.Windows.Shell;assembly=PresentationFramework" Title="RPM Viewer" Width="1280" Height="820" MinWidth="640" MinHeight="480" WindowStyle="None" ResizeMode="CanResize" Background="#000000" UseLayoutRounding="True" SnapsToDevicePixels="True" AllowDrop="True" PreviewDrop="DropFiles" PreviewDragOver="DragFilesOver" PreviewKeyDown="Keys">
- <shell:WindowChrome.WindowChrome><shell:WindowChrome CaptionHeight="0" ResizeBorderThickness="6" CornerRadius="0" GlassFrameThickness="0"/></shell:WindowChrome.WindowChrome>
+<Window x:Class="RPMViewer.MainWindow" xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" xmlns:shell="clr-namespace:System.Windows.Shell;assembly=PresentationFramework" Title="RPM Viewer" Width="1280" Height="820" MinWidth="640" MinHeight="480" WindowStyle="None" AllowsTransparency="True" ResizeMode="CanResize" Background="#000000" UseLayoutRounding="True" SnapsToDevicePixels="True" AllowDrop="True" PreviewDrop="DropFiles" PreviewDragOver="DragFilesOver" PreviewKeyDown="Keys">
+
  <Window.Resources>
   <SolidColorBrush x:Key="CaptionHitSurface" Color="#01000000"/>
   <LinearGradientBrush x:Key="TitleStrip" StartPoint="0,0" EndPoint="0,1"><GradientStop Color="#245A26" Offset="0"/><GradientStop Color="#19451D" Offset="1"/></LinearGradientBrush>
