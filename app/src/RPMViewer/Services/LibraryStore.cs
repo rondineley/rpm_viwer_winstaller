@@ -13,6 +13,7 @@ public sealed class Preferences
  public double VideoVolume {get;set;} = 50;
  public double? VideoVolumePercent {get;set;}
  public double VideoBrightnessPercent {get;set;} = 100;
+ public bool AlwaysMaximized {get;set;} = true;
  public bool ShowFilmstrip {get;set;} = true;
  public bool FollowExplorerOrder {get;set;} = true;
  public Dictionary<string,FolderOrderPreference> FolderOrders {get;set;} = new(StringComparer.OrdinalIgnoreCase);

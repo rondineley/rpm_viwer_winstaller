@@ -18,8 +18,7 @@ public partial class MainWindow : Window
  string? current;string? internetSource;int internetMode;
  string[] neighbors=Array.Empty<string>();
  int index=-1,missingPosition;
- bool fullscreen,closing,navigating,displaying,backdropRefreshQueued;
- WindowState homeState;
+ bool fullscreen,closing,navigating,displaying,backdropRefreshQueued,maximizeQueued;
  WindowState savedState;
  FilmstripOverlay? filmstrip;FileSystemWatcher? folderWatcher;
  readonly SemaphoreSlim navigationGate=new(1);
@@ -50,10 +49,10 @@ public partial class MainWindow : Window
   LocationChanged+=(_,_)=>{PositionMediaChrome();PositionMediaInformation();};
   LayoutUpdated+=(_,_)=>{PositionMediaChrome();PositionMediaInformation();PositionImageControls();PositionFilmstrip();};
   IsVisibleChanged+=(_,_)=>PositionMediaChrome();
-  StateChanged+=(_,_)=>{PositionMediaInformation();UpdateCaptionGlyphs();QueueBackdropRefresh();PositionMediaChrome();};
+  StateChanged+=(_,_)=>{EnforceWindowMode();PositionMediaInformation();UpdateCaptionGlyphs();QueueBackdropRefresh();PositionMediaChrome();};
   Activated+=(_,_)=>QueueBackdropRefresh();
   Loaded+=(_,_)=>QueueBackdropRefresh();
-  UpdateCaptionGlyphs();
+  ApplyWindowMode();
   folderDebounce.Tick+=async(_,_)=>{folderDebounce.Stop();await RefreshCurrentFolder(true);};
   folderPoll.Tick+=async(_,_)=>{if(IsVisible&&WindowState!=WindowState.Minimized&&navigationGate.CurrentCount>0)await RefreshCurrentFolder(false);};folderPoll.Start();
   slides.Tick+=async(_,_)=>await MoveAsync(1);
@@ -225,8 +224,6 @@ public partial class MainWindow : Window
  void PositionFilmstrip(){if(HasFilmstrip&&!closing)filmstrip?.Place(ViewerHost);else filmstrip?.Hide();}
  void SetDisplayMode(bool display)
  {
-  if(display&&!displaying){homeState=WindowState;if(!fullscreen)WindowState=WindowState.Maximized;}
-  else if(!display&&displaying&&!fullscreen)WindowState=homeState;
   displaying=display;
   HomeTitleBar.Visibility=HomeRibbon.Visibility=display?Visibility.Collapsed:Visibility.Visible;
   DisplayHeader.Visibility=display?Visibility.Visible:Visibility.Collapsed;
@@ -476,6 +473,8 @@ public partial class MainWindow : Window
   var menu=new ContextMenu();
   void Item(string text,Action action,bool enabled=true){var item=new MenuItem{Header=text,IsEnabled=enabled};item.Click+=(_,_)=>action();menu.Items.Add(item);}
   Item("Nova janela · Ctrl+N",NewWindow);
+  var maximized=new MenuItem{Header="Manter janela sempre maximizada",IsCheckable=true,IsChecked=store.Settings.AlwaysMaximized};
+  maximized.Click+=(_,_)=>{store.Settings.AlwaysMaximized=maximized.IsChecked;store.Save();ApplyWindowMode(true);};menu.Items.Add(maximized);
   var previews=new MenuItem{Header="Miniaturas na parte inferior",IsCheckable=true,IsChecked=store.Settings.ShowFilmstrip};previews.Click+=(_,_)=>{store.Settings.ShowFilmstrip=previews.IsChecked;store.Save();UpdateFilmstrip();};menu.Items.Add(previews);
   var follow=new MenuItem{Header="Seguir ordem da janela do Explorador",IsCheckable=true,IsChecked=store.Settings.FollowExplorerOrder};follow.Click+=async(_,_)=>{store.Settings.FollowExplorerOrder=follow.IsChecked;store.Save();await RefreshCurrentFolder(false);};menu.Items.Add(follow);
   var ordering=new MenuItem{Header="Ordenação quando o Explorador não estiver disponível"};
@@ -610,15 +609,33 @@ public partial class MainWindow : Window
   if(!CanLeaveViewer())return;request++;pending?.Cancel();pending=new CancellationTokenSource();DisposeViewer();PrintButton.IsEnabled=false;SetImageControls(false);ZoomLabel.Text="—";Status.Text="Carregando leitor alternativo…";var browser=new BrowserViewer(path,pending.Token);
   browser.Ready+=()=>{PrintButton.IsEnabled=true;SetImageControls(true);};browser.ImageStateChanged+=(w,h,z)=>{ZoomLabel.Text=z+"%";Status.Text=w+"×"+h;SetMediaFacts($"{w} × {h}");};browser.NavigateImage+=async d=>await MoveAsync(d);browser.ToggleSlides+=()=>SetSlides(!slides.IsEnabled);browser.Shortcut+=HandleBrowserKey;viewer=browser;SetViewerContent(browser);
  }
- void DragTitle(object sender,MouseButtonEventArgs e){if(e.OriginalSource is FrameworkElement source&&FindButton(source)!=null)return;if(e.ClickCount==2)MaximizeWindow(sender,e);else if(e.LeftButton==MouseButtonState.Pressed)DragMove();}
+ void DragTitle(object sender,MouseButtonEventArgs e){if(e.OriginalSource is FrameworkElement source&&FindButton(source)!=null)return;if(store.Settings.AlwaysMaximized){e.Handled=true;return;}if(e.ClickCount==2)MaximizeWindow(sender,e);else if(e.LeftButton==MouseButtonState.Pressed)DragMove();}
  static Button? FindButton(DependencyObject child){for(DependencyObject? p=child;p!=null;p=System.Windows.Media.VisualTreeHelper.GetParent(p))if(p is Button b)return b;return null;}
- void UpdateCaptionGlyphs(){var data=Geometry.Parse(WindowState==WindowState.Maximized?"M0 3H7V10H0Z M3 0H10V7":"M1 1H9V9H1Z");HomeMaximizeGlyph.Data=data;DisplayMaximizeGlyph.Data=data;}
+ void UpdateCaptionGlyphs(){HomeMaximize.Visibility=DisplayMaximize.Visibility=store.Settings.AlwaysMaximized?Visibility.Collapsed:Visibility.Visible;var data=Geometry.Parse(WindowState==WindowState.Maximized?"M0 3H7V10H0Z M3 0H10V7":"M1 1H9V9H1Z");HomeMaximizeGlyph.Data=data;DisplayMaximizeGlyph.Data=data;}
+ void EnforceWindowMode()
+ {
+  if(closing||maximizeQueued||!store.Settings.AlwaysMaximized||WindowState!=WindowState.Normal)return;
+  maximizeQueued=true;
+  Dispatcher.BeginInvoke(DispatcherPriority.Send,new Action(()=>
+  {
+   maximizeQueued=false;
+   if(!closing&&store.Settings.AlwaysMaximized&&WindowState==WindowState.Normal)WindowState=WindowState.Maximized;
+  }));
+ }
+ void ApplyWindowMode(bool changed=false)
+ {
+  ResizeMode=store.Settings.AlwaysMaximized?ResizeMode.CanMinimize:ResizeMode.CanResize;
+  if(changed)fullscreen=false;
+  if(store.Settings.AlwaysMaximized){if(WindowState!=WindowState.Minimized)WindowState=WindowState.Maximized;}
+  else if(changed){savedState=WindowState.Normal;WindowState=WindowState.Normal;}
+  UpdateCaptionGlyphs();UpdateViewerChrome();
+ }
  void MinimizeWindow(object sender,RoutedEventArgs e)=>WindowState=WindowState.Minimized;
- void MaximizeWindow(object sender,RoutedEventArgs e){if(fullscreen)SetFullscreen(false);WindowState=WindowState==WindowState.Maximized?WindowState.Normal:WindowState.Maximized;}
+ void MaximizeWindow(object sender,RoutedEventArgs e){if(store.Settings.AlwaysMaximized)return;if(fullscreen)SetFullscreen(false);WindowState=WindowState==WindowState.Maximized?WindowState.Normal:WindowState.Maximized;}
  void CloseWindow(object sender,RoutedEventArgs e)=>RequestClose();
  void RequestClose(){if(!closing&&!checkingClose)Close();}
  void ToggleFullscreen(object sender,RoutedEventArgs e)=>SetFullscreen(!fullscreen);
- void SetFullscreen(bool enabled){if(fullscreen==enabled)return;if(enabled){savedState=WindowState;WindowState=WindowState.Maximized;}else WindowState=savedState;fullscreen=enabled;UpdateViewerChrome();}
+ void SetFullscreen(bool enabled){if(fullscreen==enabled)return;if(enabled){savedState=WindowState;WindowState=WindowState.Maximized;}else WindowState=store.Settings.AlwaysMaximized?WindowState.Maximized:savedState;fullscreen=enabled;UpdateViewerChrome();}
  void HandleBrowserKey(string key){if(key=="fullscreen")SetFullscreen(!fullscreen);if(key=="escape"&&fullscreen)SetFullscreen(false);if(key=="open")OpenDialog(this,new());if(key=="close")CloseFile();if(key=="link")OpenLink(this,new());if(key=="find")SearchContent();}
  void SearchContent()
  {

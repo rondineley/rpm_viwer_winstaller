@@ -4,6 +4,7 @@ As versões abaixo foram preparadas neste atendimento. A aparência e a instala�
 
 | Versão | Alterações | Validação registrada |
 | --- | --- | --- |
+| 0.10.38 | Janela sempre maximizada por padrão, botão restaurar oculto nesse modo e opção persistente para desativar; remove maximização forçada ao abrir arquivo no modo normal | Build e 10195 verificações; comportamento/instalação Windows pendentes |
 | 0.10.37 | Transparência WPF por pixel desde a criação; remove fundo Accent/vidro nativo; separa leitores HWND e adapta redimensionamento | Build e 10192 verificações; visual, foco/DPI e instalação Windows pendentes |
 | 0.10.36 | Remove caminho layered tardio do WPF e preenchimentos opacos; tintura única do compositor sem blur, padrão 60% e diagnóstico | 10185 verificações; build/pacote; transparência real e instalação Windows pendentes |
 | 0.10.35 | Miniaturas recolhem após 5 s e retornam por hover; fundo carvão sem blur, fonte pixelada bold incorporada e controles mais grossos | Build e 10180 verificações; visual e instalação Windows pendentes |

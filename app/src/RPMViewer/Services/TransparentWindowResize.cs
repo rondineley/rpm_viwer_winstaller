@@ -13,7 +13,7 @@ internal static class TransparentWindowResize
   var source=HwndSource.FromHwnd(new WindowInteropHelper(window).Handle);if(source==null)return;
   nint Hook(nint hwnd,int message,nint wp,nint lp,ref bool handled)
   {
-   if(message!=0x0084||window.WindowState!=WindowState.Normal||!GetWindowRect(hwnd,out var rect))return 0;
+   if(window.ResizeMode is not (ResizeMode.CanResize or ResizeMode.CanResizeWithGrip)||message!=0x0084||window.WindowState!=WindowState.Normal||!GetWindowRect(hwnd,out var rect))return 0;
    var dpi=VisualTreeHelper.GetDpi(window);int x=unchecked((short)((long)lp&65535)),y=unchecked((short)(((long)lp>>16)&65535));
    int hit=WindowResizeGeometry.Hit(x-rect.Left,y-rect.Top,rect.Right-rect.Left,rect.Bottom-rect.Top,6*dpi.DpiScaleX,24*dpi.DpiScaleY);
    if(hit!=0){handled=true;return hit;}return 0;

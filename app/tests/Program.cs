@@ -155,6 +155,11 @@ try
  var stagePrefs=new LibraryStore(Path.Combine(root,"stage-prefs"));Check(stagePrefs.Settings.ShowFilmstrip&&stagePrefs.Settings.FollowExplorerOrder&&stagePrefs.Settings.MediaDimBackdrop,"Miniaturas, acompanhamento do Explorador e novo fundo habilitados por padrão");
  stagePrefs.Settings.ShowFilmstrip=false;stagePrefs.Settings.MediaDimPercent=65;stagePrefs.Settings.FolderOrders[sequenceDir]=new FolderOrderPreference("Modified",true);stagePrefs.Save();
  var stageReopen=new LibraryStore(Path.Combine(root,"stage-prefs"));Check(!stageReopen.Settings.ShowFilmstrip&&stageReopen.Settings.MediaDimPercent==65&&stageReopen.Settings.FolderOrders[sequenceDir]==new FolderOrderPreference("Modified",true),"Preferências da faixa, fundo e ordenação por pasta persistem");
+ var windowPrefsDir=Path.Combine(root,"window-mode");var windowPrefs=new LibraryStore(windowPrefsDir);
+ Check(windowPrefs.Settings.AlwaysMaximized,"Preferência ausente inicia sempre maximizada por padrão");
+ windowPrefs.Settings.AlwaysMaximized=false;windowPrefs.Settings.VideoVolumePercent=137;windowPrefs.Save();
+ var windowReopen=new LibraryStore(windowPrefsDir);Check(!windowReopen.Settings.AlwaysMaximized&&windowReopen.Settings.VideoVolumePercent==137,"Desativar maximização permanece salvo e preserva volume");
+ windowReopen.Settings.AlwaysMaximized=true;windowReopen.Save();Check(new LibraryStore(windowPrefsDir).Settings.AlwaysMaximized,"Reativar maximização também persiste");
  var autoFilmstrip=new FilmstripVisibility();autoFilmstrip.Touch(0);
  Check(!autoFilmstrip.Tick(4.999,false),"Miniaturas permanecem visíveis antes dos cinco segundos");
  Check(autoFilmstrip.Tick(5,false),"Miniaturas se recolhem aos cinco segundos sem interação");
